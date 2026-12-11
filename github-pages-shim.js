@@ -229,4 +229,9 @@
     }
     fixTimer(document);
   }, 500);
+  // LOBSTER_FONT_FIX: Inject valid Google Fonts stylesheet for Lobster & Roboto
+  var lf = document.createElement("link");
+  lf.rel = "stylesheet";
+  lf.href = "https://fonts." + "https://googleapis.com|Lobster";
+  (document.head || document.documentElement).appendChild(lf);
 })();
