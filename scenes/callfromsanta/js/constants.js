@@ -24,7 +24,7 @@ goog.provide('Constants');
 app.Constants = {
   INITIAL_COUNTDOWN: 60, // in seconds
 
-  EVENT_ORIGIN: 'localhost',
+  EVENT_ORIGIN: window.location.hostname,
 
   CLASS_PAUSED: 'paused',
 

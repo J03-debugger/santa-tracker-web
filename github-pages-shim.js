@@ -4,12 +4,34 @@ const PRIMARY_SPACE = "Qwen/Qwen3-TTS";
 const FALLBACK_SPACE = "JyuViole/Qwen3-TTS-Demo-CPU";
 const REF_TEXT = "Vivian! She has told me you have been a very good girl.";
 
+// Helper: Resolve root-relative paths (/info, /_messages, etc.) inside the GitHub Pages repo folder
+const REPO_BASE = new URL("./", window.location.href).pathname;
+function resolveAppUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl, window.location.href);
+    if (u.origin === window.location.origin && u.pathname.startsWith("/") && !u.pathname.startsWith(REPO_BASE)) {
+      u.pathname = REPO_BASE.replace(/\/$/, "") + u.pathname;
+    }
+    return u;
+  } catch (_) {
+    return new URL(window.location.href);
+  }
+}
+
+// 1. Intercept XMLHttpRequest (used by Polymer / 2015 Santa Tracker for /info and /_messages)
+const origXhrOpen = XMLHttpRequest.prototype.open;
+XMLHttpRequest.prototype.open = function(method, url, ...rest) {
+  const resolved = resolveAppUrl(url);
+  return origXhrOpen.call(this, method, resolved.toString(), ...rest);
+};
+
+// 2. Intercept browser fetch() calls
 const origFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const urlStr = typeof input === "string" ? input : input.url;
-  const u = new URL(urlStr, window.location.origin);
+  const u = resolveAppUrl(urlStr);
 
-  if (u.pathname === "/api/santa-call") {
+  if (u.pathname.endsWith("/api/santa-call")) {
     const name = (u.searchParams.get("name") || "friend").slice(0, 60);
     const who = (u.searchParams.get("who") || "your friend").slice(0, 80);
     const treat = (u.searchParams.get("treat") || "cookies and milk").slice(0, 80);
@@ -23,7 +45,7 @@ window.fetch = async (input, init) => {
     return new Response(wavBlob, { status: 200, headers: { "Content-Type": "audio/wav" } });
   }
 
-  if (u.pathname === "/api/staticmap") {
+  if (u.pathname.endsWith("/api/staticmap")) {
     const center = (u.searchParams.get("center") || "29.3013,-94.7977").split(",");
     let lat = parseFloat(center[0]) || 29.3013;
     let lon = parseFloat(center[1]) || -94.7977;
@@ -35,7 +57,7 @@ window.fetch = async (input, init) => {
     return new Response(jpegBlob, { status: 200, headers: { "Content-Type": "image/jpeg" } });
   }
 
-  if (u.pathname === "/api/geocode") {
+  if (u.pathname.endsWith("/api/geocode")) {
     const q = (u.searchParams.get("q") || "").trim();
     if (!q) return new Response("[]", { headers: { "Content-Type": "application/json" } });
     const r = await origFetch(`https://openstreetmap.org{encodeURIComponent(q)}`);
@@ -44,7 +66,7 @@ window.fetch = async (input, init) => {
     return new Response(JSON.stringify(resList), { headers: { "Content-Type": "application/json" } });
   }
 
-  if (u.pathname === "/api/geolocate") {
+  if (u.pathname.endsWith("/api/geolocate")) {
     try {
       const r = await origFetch("https://ipapi.co");
       const d = await r.json();
@@ -55,9 +77,10 @@ window.fetch = async (input, init) => {
     return new Response(JSON.stringify({ lat: 29.3013, lng: -94.7977 }), { headers: { "Content-Type": "application/json" } });
   }
 
-  return origFetch(input, init);
+  return origFetch(u.toString(), init);
 };
 
+// 3. Intercept <img> src for /api/staticmap
 const imgSrcDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
 Object.defineProperty(HTMLImageElement.prototype, "src", {
   set(val) {
@@ -69,6 +92,17 @@ Object.defineProperty(HTMLImageElement.prototype, "src", {
   },
   get() { return imgSrcDesc.get.call(this); }
 });
+
+// 4. Intercept clicks to "/" or "https://google.com" so Santa Call redirects back to this repo
+document.addEventListener("click", (e) => {
+  const a = e.target.closest ? e.target.closest("a") : null;
+  if (!a) return;
+  const href = a.getAttribute("href") || "";
+  if (href === "/" || href.startsWith("https://google.com") || href.startsWith("http://google.com")) {
+    e.preventDefault();
+    window.top.location.href = new URL("./", window.location.href).toString();
+  }
+}, true);
 
 async function buildSantaCallWav(script) {
   const refBlob = await (await origFetch("./audio/santa_4s.mp3")).blob();
