@@ -1,0 +1,488 @@
+<!--
+Copyright 2015 Google Inc. All rights reserved.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+-->
+<link rel="import" href="../../components/polymer/polymer.html">
+
+<link rel="import" href="../santa-app-behavior.html">
+<link rel="import" href="../../components/iron-media-query/iron-media-query.html">
+<link rel="import" href="../../components/paper-drawer-panel/paper-drawer-panel.html">
+<link rel="import" href="../../components/paper-header-panel/paper-header-panel.html">
+<link rel="import" href="../../components/paper-icon-button/paper-icon-button.html">
+<link rel="import" href="../../components/paper-toolbar/paper-toolbar.html">
+<link rel="import" href="../../components/iron-icon/iron-icon.html">
+<link rel="import" href="../../components/iron-flex-layout/iron-flex-layout.html" />
+<link rel="import" href="../santa-icons.html">
+
+<!-- TODO(samthor): Upgrade styling for Polymer 1+ (#1165) -->
+<link rel="stylesheet" href="santa-chrome.css" />
+
+<dom-module id="santa-chrome">
+<template>
+  <style>
+  paper-toolbar {
+    z-index: 1001;
+    --paper-toolbar-height: 56px;
+    --paper-toolbar-sm-height: 56px;
+  }
+  paper-toolbar /deep/ .toolbar-tools {
+    padding-left: 8px;
+    padding-right: 16px;
+  }
+
+  paper-drawer-panel {
+    --paper-drawer-panel-scrim: {
+      background: rgba(135, 212, 147, 0.33);
+      z-index: 1001;
+    };
+    --paper-drawer-panel-drawer-container: {
+      z-index: 1001;
+    }
+  }
+  paper-icon-button {
+    --paper-icon-button-ink-color: white;
+  }
+  paper-header-panel::shadow #mainPanel {
+    @apply(--layout-fit);
+  }
+
+  paper-header-panel {
+    --paper-header-panel-shadow: {
+      display: none;
+    };
+    --paper-header-panel-waterfall-container: {
+      will-change: transform;
+    };
+  }
+
+  paper-header-panel /deep/ #mainContainer {
+    will-transform: opacity;
+    transform: translateZ(0);
+  }
+
+  paper-header-panel.fixed /deep/ #mainContainer {
+    overflow: hidden !important;
+    position: absolute;
+    top: 56px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+  :host([mode="portal"]) .shareicons {
+    display: none !important;
+  }
+  :host([mode="cast"]) paper-header-panel /deep/ #mainContainer {
+    overflow: hidden !important;
+  }
+  :host([mode="cast"]) #sound {
+    display: none;
+  }
+  :host([mode="portal"]) .links.santa-chrome {
+    display: none !important;
+  }
+  :host([mode="portal"]) .lang.santa-chrome {
+    display: none !important;
+  }
+  :host[mode="portal"] #sound {
+    top: 100px;
+  }
+  .scroll {
+    @apply(--layout-scroll);
+  }
+  .flex {
+    @apply(--layout-flex);
+  }
+
+  </style>
+
+  <iron-media-query query="(max-width: 600px)"
+                    query-matches="{{_smallScreen}}"></iron-media-query>
+
+  <paper-drawer-panel id="sidebar" force-narrow
+                      disable-edge-swipe="true"
+                      disable-swipe="{{disabled}}"
+                      drawer-width="[[_computeDrawerWidth(_smallScreen)]]">
+    <div id="drawer" drawer class="scroll">
+      <div hidden$="{{disabled}}">
+        <paper-toolbar class="close-sidebar" on-tap="closeDrawer" tabindex="0">
+          <iron-icon icon="santa:close"></iron-icon>
+          <span><i18n-msg msgid="close">PLACEHOLDER_i18n</i18n-msg></span>
+        </paper-toolbar>
+        <div class="cards">
+          <a href$="{{pageUrl}}#village">
+            <div class="menucard menucard-village">
+              <h2><i18n-msg msgid="calendar">PLACEHOLDER_i18n</i18n-msg></h2>
+              <h3><i18n-msg msgid="santasvillage">PLACEHOLDER_i18n</i18n-msg></h3>
+            </div>
+          </a>
+          <template is="dom-if" if="{{todayHouse}}">
+            <a href$="{{pageUrl}}#{{todayHouse}}">
+              <div class$="menucard menucard-{{todayHouse}}">
+                <h2><i18n-msg msgid="newtoday">PLACEHOLDER_i18n</i18n-msg></h2>
+                <h3>{{_stringScene(todayHouse, santaApp.strings)}}</h3>
+              </div>
+            </a>
+          </template>
+          <a href$="{{_calculateTrackerUrl(pageUrl, trackerUnlocked)}}">
+            <div class="menucard menucard-tracker">
+              <template is="dom-if" if="{{!trackerUnlocked}}">
+                <div class="lock"></div>
+              </template>
+              <h2>{{_dec24th}}</h2>
+              <h3><i18n-msg msgid="tracker_track">PLACEHOLDER_i18n</i18n-msg></h3>
+            </div>
+          </a>
+        </div>
+
+        <div class="links">
+          <h2>
+            <i18n-msg msgid="village_more">PLACEHOLDER_i18n</i18n-msg>
+          </h2>
+          <ul>
+            <li><a target="_blank" href$="[[_localizeUrl('https://play.google.com/store/apps/details?id=com.google.android.apps.santatracker', santaApp.language)]]">
+              <i18n-msg msgid="village_get_the_app">PLACEHOLDER_i18n</i18n-msg>
+            </a></li>
+            <li><a href="{{pageUrl}}#press">
+              <i18n-msg msgid="press">PLACEHOLDER_i18n</i18n-msg>
+            </a></li>
+            <li><a href="{{pageUrl}}#about">
+              <i18n-msg msgid="about-santa">PLACEHOLDER_i18n</i18n-msg>
+            </a></li>
+            <li><a target="_blank" href$="[[_localizeUrl('https://chrome.google.com/webstore/detail/santa-tracker/iodomglenhcehfbhbakhedmbobhbgjcb', santaApp.language)]]">
+              <i18n-msg msgid="village_santa_crx">PLACEHOLDER_i18n</i18n-msg>
+            </a></li>
+            <li><a target="_blank" href$="[[_localizeUrl('https://www.google.com/policies/', santaApp.language)]]">
+              <i18n-msg msgid="terms-and-privacy">PLACEHOLDER_i18n</i18n-msg>
+            </a></li>
+            <li><a target="_blank" href$="[[_localizeUrl('https://maps.google.com/maps/about/', santaApp.language)]]">
+              <i18n-msg msgid="getgooglemaps">PLACEHOLDER_i18n</i18n-msg>
+            </a></li>
+          </ul>
+        </div>
+
+        <div class="lang">
+          <iron-icon icon="santa:language"></iron-icon>
+          <select id="language" value="[[santaApp.language]]" on-change="_onLanguageChanged">
+            <option value="af">Afrikaans</option>
+            <option value="ca">Català</option>
+            <option value="zh-CN">中文（香港）</option>
+            <option value="zh-TW">中文</option>
+            <option value="da">Dansk</option>
+            <option value="de">Deutsch</option>
+            <option value="et">Eesti</option>
+            <option value="en">English</option>
+            <option value="en-GB">English (United Kingdom)</option>
+            <option value="es">Español</option>
+            <option value="es-419">Español (América Latina)</option>
+            <option value="fr">Français</option>
+            <option value="fr-CA">Français (Canada)</option>
+            <option value="hr">Hrvatski</option>
+            <option value="id">Indonesia</option>
+            <option value="it">Italiano</option>
+            <option value="ko">한국어</option>
+            <option value="ja">日本語</option>
+            <option value="lv">Latvijas</option>
+            <option value="lt">Lietuvos</option>
+            <option value="no">Norsk</option>
+            <option value="pl">Polski</option>
+            <option value="pt-BR">Português (Brasil)</option>
+            <option value="pt-PT">Português (Portugal)</option>
+            <option value="ru">Русский</ru>
+            <option value="ro">Română</option>
+            <option value="sl">Slovenija</option>
+            <option value="sv">Svenska</option>
+            <option value="tl">Tagalog</option>
+            <option value="vi">Tiếng Việt</option>
+            <option value="fi">Viimeistely</option>
+            <option value="bg">Български</option>
+            <option value="uk">Український</option>
+            <option value="ta">தமிழ்</option>
+            <option value="ml">മലയാളം </option>
+            <option value="th">ภาษาไทย</option>
+          </select>
+        </div>
+
+      </div>
+    </div><!-- #drawer -->
+    <paper-header-panel main id="main" mode="seamed"
+        on-content-scroll="_onContentScroll"
+        class$="{{_calculateFixedClass(isFixedToolbar, disabled)}} ">
+      <paper-toolbar id="toolbar" class$="{{_calculateScrollingClass(scrolledToolbar)}}"
+          hidden$="{{disabled}}">
+        <paper-icon-button icon="santa:menu" paper-drawer-toggle class$="toolbar-icon {{_computeHiddenClass(hideLeft)}}"></paper-icon-button>
+        <div class$="flex fixsize leftside {{_computeHiddenClass(hideLeft)}}">
+          <a class="linkwrap" href$="{{pageUrl}}#{{_computeDefaultRoute(trackerUnlocked)}}" on-click="_onTitleClick">
+            <div id="logo" title="Google logo">
+            </div>
+            <h1 class="title flex">
+              <i18n-msg msgid="santatracker">PLACEHOLDER_i18n</i18n-msg>
+            </h1>
+          </a>
+        </div>
+        <div class$="shareicons {{_computeHiddenClass(hideRight)}}" on-tap="_onShare">
+          <paper-icon-button class="share box" id="gplus" style="padding: 4px" src="img/share-gplus.svg"></paper-icon-button>
+          <paper-icon-button class="share box" id="twitter" style="padding: 9px" src="img/share-twitter.svg"></paper-icon-button>
+          <paper-icon-button class="share box" id="facebook" style="padding: 10px" src="img/share-facebook.svg"></paper-icon-button>
+        </div>
+        <!-- Used for background and transition effect -->
+        <div class="middle" style$="background-color: {{color}}"></div>
+      </paper-toolbar>
+      <content>
+      </content>
+    </paper-header-panel>
+  </paper-drawer-panel>
+  <div id="sound" style$="background-color: {{color}}" class$="{{_calculateMuteClass(mute)}}">
+    <button on-click="_toggleSounds"><i></i></button>
+  </div>
+</template>
+<script>
+(function() {
+  var SHARING_OPTIONS = Object.freeze({
+    'gplus': {
+      width: 800,
+      height: 600,
+      prefix: 'https://plus.google.com/share?url=',
+    },
+    'twitter': {
+      width: 600,
+      height: 253,
+      prefix: 'https://twitter.com/share?hashtags=santatracker&url=',
+    },
+    'facebook': {
+      width: 600,
+      height: 229,
+      prefix: 'https://www.facebook.com/sharer.php?p[url]=',
+    },
+  });
+
+  Polymer({
+    is: 'santa-chrome',
+
+    behaviors: [
+      window.SantaAppBehavior,
+    ],
+
+    properties: {
+
+      _dec24th: {
+        type: String,
+        computed: '_computeDec24thString(santaApp.language)'
+      },
+
+      /**
+       * The ID of today's released house. Used for the New Today card in the sidebar.
+       */
+      todayHouse: String,
+
+      /**
+       * Whether the press page is unlocked.
+       */
+      pressReady: {
+        type: Boolean,
+        value: false
+      },
+
+      /**
+       * Whether the tracker is unlocked.
+       */
+      trackerUnlocked: {
+        type: Boolean,
+        value: false,
+      },
+
+      /**
+       * The color to use for the toolbar background, if set.
+       */
+      color: String,
+
+      /**
+-      * True if sounds should be muted.
+       */
+      mute: {
+        type: Boolean,
+        value: false,
+        notify: true
+      },
+
+      /**
+       * Whether to disable this `santa-chrome` completely, effectively hiding
+       * its contents. Used by cast.
+       */
+      disabled: Boolean,
+
+      /**
+       * Whether this toolbar should be fixed: always solid, with content below.
+       */
+      isFixedToolbar: {
+        type: Boolean,
+        value: false
+      },
+
+      /**
+       * Whether the toolbar is being shown in scrolled mode.
+       */
+      scrolledToolbar: {
+        type: Boolean,
+        computed: '_computeScrolledToolbar(isFixedToolbar, _atTop)'
+      },
+
+      /**
+       * Whether, in non-fixed mode, the scroll viewport is at the top. This
+       * mirrors the `atTop` property `paper-header-toolbar`, which doesn't
+       * notify, so it needs to be updated here.
+       *
+       * See: https://github.com/PolymerElements/paper-header-panel/issues/64
+       */
+      _atTop: {
+        type: Boolean,
+        value: true  // overwritten in attached:
+      },
+
+      _smallScreen: Boolean,
+
+      hideLeft: {
+        type: Boolean,
+        value: false,
+      },
+
+      hideRight: {
+        type: Boolean,
+        value: false,
+      },
+    },
+
+    attached: function() {
+      // Set the initial value for _atTop before on-content-scroll fired. This
+      // is done here and in _onContentScroll becaues paper-header-toolbar
+      // doesn't notify `atTop` so it needs to be managed manually.
+      this._atTop = this.$.main.atTop;
+    },
+
+    _onShare: function(ev) {
+      var target = ev.target;
+      while (target && !target.classList.contains('share')) {
+        target = target.parentNode;
+      }
+      var opt = SHARING_OPTIONS[target && target.id];
+      if (!opt) {
+        return;
+      }
+      ev.preventDefault();
+
+      this.fire('analytics-track-share', target.id);
+
+      var urlToShare = this.shareURL || ('' + window.location.href);
+      var options = 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,height=' + opt.height + ',width=' + opt.width;
+      window.open(opt.prefix +  window.encodeURIComponent(urlToShare), '', options);
+    },
+
+    _toggleSounds: function(ev) {
+      ev.stopPropagation();
+      this.mute = !this.mute;
+    },
+
+    _computeHiddenClass: function(hide) {
+      return hide ? 'hidden' : '';
+    },
+
+    _calculateMuteClass: function(mute) {
+      return mute ? 'off' : 'on';
+    },
+
+    /**
+     * Close the `santa-chrome` drawer.
+     */
+    closeDrawer: function() {
+      this.$.sidebar.closeDrawer();
+    },
+
+    _computeDec24thString: function(lang) {
+      var thisYear = new Date();
+      var d = new Date("December 24, " + thisYear.getUTCFullYear());
+      return d.toLocaleDateString(lang, {
+        month: 'long', day: 'numeric'
+      });
+    },
+
+    _stringScene: function(id, strings) {
+      return strings['scene-' + id];
+    },
+
+    _onLanguageChanged: function() {
+      var lang = this.$.language.value;
+
+      this.fire('analytics-track-event', {category: 'language', action: 'click',
+                                          label: 'change', value: lang});
+
+      // This is done as a RAF because we want to make sure the analytics
+      // event is triggered.
+      this.async(function() {
+        var suffix = (window.location.href.indexOf('appspot') != -1 ? '_ALL/index.html' : '/');
+        window.location = window.location.origin + '/intl/' + lang + suffix + location.search + location.hash;
+      }, null, 100);
+    },
+
+    _onContentScroll: function() {
+      this.debounce('_onContentScroll', function() {
+        this._atTop = this.$.main.atTop;
+      });
+    },
+
+    _computeScrolledToolbar: function(isFixedToolbar, atTop) {
+      return isFixedToolbar || !atTop;
+    },
+
+    _calculateScrollingClass: function(scrolledToolbar) {
+      return scrolledToolbar ? 'scrolling' : '';
+    },
+
+    _calculateFixedClass: function(isFixedToolbar, disabled) {
+      return isFixedToolbar && !disabled ? 'fixed' : '';
+    },
+
+    _calculateTrackerUrl: function(pageUrl, trackerUnlocked) {
+      return trackerUnlocked ? pageUrl + '#tracker' : null;
+    },
+
+    _computeDrawerWidth: function(smallScreen) {
+      return smallScreen ? '100%' : '400px';
+    },
+
+    /**
+     * Returns the localized version of a URL: with hl=<lang> appended to the
+     * query string. Ignores English languages.
+     */
+    _localizeUrl: function(url, lang) {
+      lang = lang.toLowerCase();
+      if (!lang || lang.substr(0, 2) == 'en') {
+        return url;
+      }
+      if (url.indexOf('?') == -1) {
+        return url + '?hl=' + lang;
+      } else {
+        return url + '&hl=' + lang;
+      }
+    },
+
+    _computeDefaultRoute: function(trackerUnlocked) {
+      return santaApp.defaultRoute;
+    },
+
+    _onTitleClick: function() {
+      this.fire('title-click');
+    },
+
+  });
+}());
+</script>
+</dom-module>

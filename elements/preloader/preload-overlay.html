@@ -1,0 +1,134 @@
+<!--
+Copyright 2015 Google Inc. All rights reserved.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+-->
+<link rel="import" href="../../components/polymer/polymer.html">
+<link rel="import" href="../../components/iron-range-behavior/iron-range-behavior.html">
+<link rel="import" href="../../components/iron-flex-layout/iron-flex-layout.html">
+
+<!--
+Candy cane progress bar.
+-->
+<dom-module id="preload-overlay">
+  <!-- TODO(samthor): Non-standard import, but works in Polymer 1+ -->
+  <link rel="import" type="css" href="preloader.css" />
+  <template>
+    <style>
+      :host {
+        background: #3ec4f0;
+        z-index: 1200;
+        @apply(--layout-fit);
+      }
+      #page-progress {
+        @apply(--layout-vertical);
+        @apply(--layout-center-center);
+      }
+      img {
+        width: 340px;
+        height: 340px;
+      }
+      :host {
+        visibility: hidden;
+      }
+      :host(.fading) {
+        transition: opacity 600ms ease-in-out;
+        opacity: 0;
+        visibility: visible; /* hold visible during animation */
+      }
+      :host([active]) {
+        visibility: visible;
+      }
+    </style>
+    <div id="page-progress">
+      <div class="preload">
+        <img src="{{src}}" />
+        <div class="preload-bar">
+          <div class="preload-progress" style$="width:{{value}}%"></div>
+        </div>
+      </div>
+    </div>
+  </template>
+  <script>
+(function() {
+  var DEFAULT_COLOR = '#3ec4f0';
+  var DEFAULT_LOADING_SRC = 'images/village' +
+      (('devicePixelRatio' in window && devicePixelRatio > 1.5) ? '_2x.gif' : '.gif');
+
+  Polymer({
+    is: 'preload-overlay',
+
+    listeners: {transitionend: '_fadeDone'},
+
+    behaviors: [Polymer.IronRangeBehavior],
+
+    properties: {
+
+      /**
+       * If `true`, the preloader displays itself.
+       */
+      active: {
+        type: Boolean,
+        value: false,
+        notify: true,
+        observer: '_activeChanged',
+        reflectToAttribute: true
+      },
+
+      /**
+       * Background color of the loading screen.
+       */
+      color: {
+        value: DEFAULT_COLOR,
+        notify: true,
+        observer: '_colorChanged'
+      },
+
+      /**
+       * Loading image.
+       */
+      src: {
+        value: DEFAULT_LOADING_SRC,
+        notify: true,
+        observer: '_srcChanged'
+      }
+    },
+
+    _activeChanged: function(newValue, oldValue) {
+      // Always ensure progress is at 0 when overlay is toggled.
+      this.value = 0;
+      if (this.active) {
+        Polymer.dom(this).classList.remove('fading');
+      } else {
+        // This will later invoke fadeDone via the transitionend event.
+        Polymer.dom(this).classList.add('fading');
+      }
+    },
+
+    _srcChanged: function() {
+      this.src = this.src || DEFAULT_LOADING_SRC;
+    },
+
+    _colorChanged: function() {
+      var node = Polymer.dom(this).node;
+      node.style.backgroundColor = this.color || DEFAULT_COLOR;
+    },
+
+    _fadeDone: function(e, detail) {
+      e.stopPropagation();
+      Polymer.dom(this).classList.remove('fading');
+    },
+  });
+
+})();
+  </script>
+</dom-module>

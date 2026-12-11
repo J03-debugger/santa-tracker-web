@@ -1,0 +1,163 @@
+<!--
+Copyright 2015 Google Inc. All rights reserved.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+-->
+<link rel="import" href="../components/polymer/polymer.html">
+<script src="../components/flatiron-director/director/director.min.js"></script>
+
+<!--
+Router for Santa Tracker. Modified from github.com/PolymerLabs/flatiron-director.
+-->
+<dom-module id="santa-tracker-router">
+<script>
+(function() {
+  /**
+   * Example: /#village?param1=value1&param2=value2,value3 ->
+   *          {route: "village", param: {param1: "value1", param2: "value2,value3"}
+   *
+   * @param {string} route Full url route, everything after the hash.
+   * @return {object}
+   */
+  function routeToParts(route) {
+    if (!route) {
+      return {
+        route: route,
+        params: {}
+      };
+    }
+    var params = {};
+    var extraParams = route.split('?');
+    if (extraParams) {
+      var pairs = extraParams[1] ? extraParams[1].split('&') : [];
+      for (var i = 0, pair; pair = pairs[i]; ++i) {
+        var parts = pair.split('=');
+        params[parts[0]] = parts[1];
+      }
+    }
+    return {
+      route: extraParams[0],
+      params: params
+    };
+  }
+
+  /**
+   * Serializes an object of key/value URL params into a string.
+   *
+   * @param {Object} urlParams The key/value URL params.
+   * @return {string} serialized URL params.
+   */
+  function serializeParams(urlParams) {
+    var url = [];
+    for (var key in urlParams) {
+      url.push(key + '=' + urlParams[key]);
+    }
+    return url.join('&');
+  }
+
+  var privateRouter;
+
+  Polymer({
+    is: 'santa-tracker-router',
+
+    hostAttributes: {hidden: true},
+
+    properties: {
+
+      /**
+       * URL route. Can be changed by users of this element, and will cause
+       * the current state to be replaced. Use `.go` to emulate a user action.
+       */
+      route: {
+        type: String,
+        observer: '_routeChanged',
+        notify: true
+      },
+
+      /**
+       * URL params specific to the scene. Scenes can use this property to
+       * deeplink into sections of their app.
+       *
+       * Example: /#jamband?band=2,8,-1,1,7,-1
+       */
+      sceneParams: {
+        type: Object,
+        readOnly: true,
+        notify: true
+      },
+
+      /**
+       * Used to record the route seen by the private router. Prevents calls
+       * to window.history.replaceState caused by a route change. This is set
+       * before route is changed, and consumed when `_routeChanged` sees a new
+       * value matching this.
+       */
+      _internalRoute: {
+        type: String
+      },
+
+    },
+
+    /**
+     * The Flatiron Route object.
+     */
+    get router() {
+      if (!privateRouter) {
+        privateRouter = new Router();
+        privateRouter.init();
+      }
+      return privateRouter;
+    },
+
+    ready: function() {
+      var handler = function() {
+        var route = this.router.getRoute() ? this.router.getRoute().join(this.router.delimiter) : '';
+        var pieces = routeToParts(route);
+
+        this._internalRoute = pieces.route;
+        try {
+          this.route = pieces.route;
+          this._setSceneParams(Object.freeze(pieces.params));
+        } finally {
+          this._internalRoute = null;
+        }
+      }.bind(this);
+
+      // Catch all URLs.
+      this.router.on(/(.*)/, handler);
+      handler();
+    },
+
+    detached: function() {
+      throw new Error('santa-tracker-router should never be detatched')
+    },
+
+    go: function(route) {
+      window.location.hash = '#' + route;
+    },
+
+    _routeChanged: function(newValue) {
+      if (this._internalRoute == newValue) {
+        this._internalRoute = null;
+        return;
+      }
+
+      var url = window.location.href;
+      var hash = window.location.hash;
+      window.history.replaceState(null, '', url.substr(0, url.length - hash.length) + '#' + newValue);
+      this._setSceneParams({});
+    },
+
+  });
+}());
+</script>
+</dom-module>
