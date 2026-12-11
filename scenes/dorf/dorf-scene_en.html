@@ -1,0 +1,888 @@
+<!--
+Copyright 2015 Google Inc. All rights reserved.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+-->
+
+<link rel="import" href="../scene-behavior.html">
+<link rel="import" href="../../components/iron-a11y-keys/iron-a11y-keys.html">
+<link rel="import" href="../../components/iron-flex-layout/iron-flex-layout.html">
+<link rel="import" href="../../elements/countdown/countdown-timer.html">
+
+<!-- TODO(samthor): Upgrade styling for Polymer 1+ (#1165) -->
+<link rel="stylesheet" href="dorf-scene.css" />
+
+<!--
+Village scene (2015).
+-->
+<dom-module id="dorf-scene">
+<template>
+  <style>
+  :host[mode="cast"] #header-content p {
+    display: none;
+  }
+  :host[mode="cast"] #eastereggs * {
+    /* Most browsers will still load backgrounds even with display: none, so
+     * hide them */
+    background: none !important;
+    display: none !important;
+  }
+  :host[mode="cast"] .ice {
+    display: none !important;
+  }
+  :host[mode="portal"] .launchdate {
+    display: none !important;
+  }
+  :host[mode="portal"] .donate-button {
+    display: none !important;
+  }
+  </style>
+  <div id="module-dorf" class$="{{_computeCountdownFinishedClass(countdownFinished)}}">
+    <header>
+      <div id="header-background">
+        <div id="header-mobilevillage"></div>
+      </div>
+      <div id="header-skyeffect">
+        <span class="sun"></span>
+        <span class="plane"></span>
+        <span id="village-pegman">
+          <a id="village-pegman-image" href="{{_calculateDiveURL(santaApp.mode)}}">Santa Dive</a>
+        </span>
+        <div id="effectholder">
+        </div>
+        <div id="header-mobileelves"></div>
+      </div>
+      <div id="header-content">
+        <div id="ornament"></div>
+        <div id="count-down" class$="mode-{{santaApp.mode}}">
+          <h2><i18n-msg msgid="countdown_until">PLACEHOLDER_i18n</i18n-msg></h2>
+          <countdown-timer id="count"
+                           animate="{{!_isCastMode(santaApp.mode)}}"
+                           santa-service="[[santaApp.santaService]]"
+                           countdown-end-at="[[santaApp.countdownEndAt]]"
+                           finished="{{countdownFinished}}">
+            <h3><i18n-msg msgid="countdown_days">PLACEHOLDER_i18n</i18n-msg></h3>
+            <h3><i18n-msg msgid="countdown_hours">PLACEHOLDER_i18n</i18n-msg></h3>
+            <h3><i18n-msg msgid="countdown_minutes">PLACEHOLDER_i18n</i18n-msg></h3>
+            <h3><i18n-msg msgid="countdown_seconds">PLACEHOLDER_i18n</i18n-msg></h3>
+          </countdown-timer>
+        </div>
+        <div class="castlogo" hidden$="{{!_isCastMode(santaApp.mode)}}"></div>
+        <h1><i18n-msg msgid="santatracker">PLACEHOLDER_i18n</i18n-msg></h1>
+        <a hidden$="[[!duringTracker]]" href$="{{_calculateTrackerHref(pageUrl)}}" class="village-tracker-link">
+          <i18n-msg msgid="tracker_track">PLACEHOLDER_i18n</i18n-msg>
+        </a>
+        <p><i18n-msg msgid="village_explore">PLACEHOLDER_i18n</i18n-msg></p>
+      </div>
+    </header>
+    <div id="village-all">
+      <div id="mobiletext">
+        <p><i18n-msg msgid="village_explore">PLACEHOLDER_i18n</i18n-msg></p>
+      </div>
+      <div id="ground"></div>
+      <div id="road"></div>
+      <div id="houses" on-mouseover="_onHousesOver" on-mouseout="_onHousesOut">
+        <div class$="house house-new-today new-today-{{todayHouse}}">
+          <template is="dom-if" if="{{_calculateShowTodayHouse(todayHouse, santaApp.mode)}}">
+            <a href="{{_calculateNewTodayHref(todayHouse)}}">
+              <div class="card">
+                <h4><i18n-msg msgid="newtoday">PLACEHOLDER_i18n</i18n-msg></h4>
+                <h3>{{_string('scene', todayHouse, santaApp.strings)}}</h3>
+              </div>
+            </a>
+          </template>
+        </div>
+        <template id="housesloop" is="dom-repeat" items="{{houses}}" observe="iced disabled">
+          <div id$="house-{{item.module}}"
+               class$="house house-{{item.module}} {{_calculateClass(item, item.iced, todayHouse)}}"
+               disabled$="{{item.disabled}}">
+            <div class="assets housez">
+              <div class="building"></div>
+              <template is="dom-if" if="{{!_isCastMode(santaApp.mode)}}">
+                <template is="dom-if" if="{{!item.hideDate}}">
+                  <div class="launchdate">{{_calculateDateNo(item.launchDate)}}</div>
+                </template>
+                <div class="ice"></div>
+              </template>
+            </div>
+            <template is="dom-if" if="{{!item.disabled}}">
+              <div class="action">
+                <a class="link" href$="{{_calculateHref(item, item.iced)}}">
+                  <div class$="card card-{{item.module}}">
+                    <div class="image"></div>
+                    <div class="color" style$="background-color: [[_colorForRoute(santaApp, item.module)]]"></div>
+                    <div class="text">
+                      <div class="launchdate" hidden$="{{item.hideDate}}">{{_calculateDateNo(item.launchDate)}}</div>
+                      <h4>{{_string('category', item.category, santaApp.strings)}}</h4>
+                      <h3>{{_string('scene', item.module, santaApp.strings)}}</h3>
+                      <div class="img-lock" hidden$="{{!item.iced}}"></div>
+                    </div>
+                    <template is="dom-if" if="{{_equals(todayHouse, item.module)}}">
+                      <div class="label">
+                        <i18n-msg msgid="new">PLACEHOLDER_i18n</i18n-msg>
+                      </div>
+                    </template>
+                  </div>
+                </a>
+                <h5 class="housez">{{_string('category', item.category, santaApp.strings)}}</h5>
+              </div><!-- .action -->
+            </template>
+          </div><!-- .house -->
+        </template>
+
+        <!-- TODO(samthor): This isn't part of the flex layout, but ensures
+             that easter eggs have a shared z-index with houses -->
+        <div id="eastereggs" class$="mode-{{santaApp.mode}}">
+          <template is="dom-repeat" items="{{easterEggs}}">
+            <div id$="easteregg-{{item}}" class="easter-egg"></div>
+          </template>
+
+          <div id="easteregg-schoolyard" class="easter-egg">
+            <div class="slide"></div>
+            <div class="seesaw"></div>
+            <div class="swing"></div>
+          </div>
+
+          <div id="easteregg-balloon" class="easter-egg"></div>
+          <div id="easteregg-balloon-ropes" class="easter-egg"></div>
+          <div id="easteregg-balloon-flight" class="easter-egg"></div>
+
+          <div id="easteregg-snowmobile1" class="easter-egg"></div>
+          <div id="easteregg-snowmobile2" class="easter-egg"></div>
+          <div id="easteregg-snowmobile3" class="easter-egg"></div>
+          <div id="easteregg-snowmobile4" class="easter-egg"></div>
+
+          <div id="easteregg-busstop1" class="easter-egg">
+            <div class="elf-stop elf-green"></div>
+            <div class="elf-stop elf-orange"></div>
+            <div class="elf-stop elf-orange"></div>
+            <div class="elf-stop elf-blue"></div>
+            <div class="elf-stop biz-snowman"></div>
+            <div class="bus">
+              <div class="snowman-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+            </div>
+          </div>
+
+          <div id="easteregg-busstop2" class="easter-egg">
+            <div class="elf-stop elf-blue"></div>
+            <div class="elf-stop elf-green"></div>
+            <div class="bus">
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+            </div>
+          </div>
+
+          <div id="easteregg-busstop3" class="easter-egg">
+            <div class="elf-stop elf-sit-red"></div>
+            <div class="elf-stop elf-blue"></div>
+            <div class="elf-stop elf-green"></div>
+            <div class="bus">
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+              <div class="elf-bus"></div>
+            </div>
+          </div>
+
+          <div id="easteregg-tic-tac-toe" class="easter-egg">
+            <div class="tic-tac empty"></div>
+            <div class="tic-tac empty"></div>
+            <div class="tic-tac empty"></div>
+            <div class="tic-tac empty"></div>
+            <div class="tic-tac empty"></div>
+            <div class="tic-tac empty"></div>
+            <div class="tic-tac empty"></div>
+            <div class="tic-tac empty"></div>
+            <div class="tic-tac empty"></div>
+            <div id="easteregg-tic-tac-toe-elves-red" class="elves move"></div>
+            <div id="easteregg-tic-tac-toe-elves-blue" class="elves move"></div>
+            <div id="easteregg-tic-tac-toe-win"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <template is="dom-if" if="{{!_isCastMode(santaApp.mode)}}">
+      <div id="village-footer">
+        <p hidden$="{{countdownFinished}}"><i18n-msg msgid="village_comeback">PLACEHOLDER_i18n</i18n-msg></p>
+        <img src$="{{_computeFooterElves(countdownFinished)}}" />
+      </div>
+      <div id="village-donate" class="no-en">
+        <div id="wrapper">
+          <h3>#ForEveryKid</h3>
+          <p>
+            Help fund a special needs project on DonorsChoose.org.
+            This December, we're helping to double the impact by matching donations by 50%, until we reach our goal of donating US$1,000,000.
+            Together, we can make classrooms more inclusive #ForEveryKid
+          </p>
+          <div class="button donate-button">
+            <a target="_blank" href="https://google.org/impactchallenge/disabilities/donors-choose.html">Donate</a>
+          </div>
+        </div>
+      </div>
+    </template>
+  </div><!-- #module-dorf -->
+</template>
+<script>
+(function() {
+
+  var SNOWFLAKE_COUNT = 12;
+  var CLOUD_COUNT = 4;
+
+  var RANDOM_EGG_WAIT_MIN = 5000;
+  var RANDOM_EGG_WAIT_MAX = 30000;
+
+  var PEGMAN_WAIT_MIN = 15000;  // needs to be > 10s of falling
+  var PEGMAN_WAIT_MAX = 30000;
+
+  var SNOWFLAKE_ROTATION = 60;
+  var SNOWFLAKE_SPEED_MIN = 7.5;
+  var SNOWFLAKE_SPEED_MAX = 20;
+  var SNOWFLAKE_SHIMMY_MIN = 8;
+  var SNOWFLAKE_SHIMMY_MAX = 16;
+  var SNOWFLAKE_SIZE_MIN = 8;
+  var SNOWFLAKE_SIZE_MAX = 16;
+  var CLOUD_TOP_MIN = 140;
+  var CLOUD_TOP_MAX = 280;
+  var CLOUD_SPEED_MIN = 50;
+  var CLOUD_SPEED_MAX = 200;
+  var CLOUD_TYPES = 3;
+
+  var EASTER_EGGS = ['tree', 'blocks', 'statue', 'penguin-revolt',
+      'snowman-reading', 'rosetta-stone', 'white-board',
+      'book-club', 'unicycle', 'walrus'];
+
+  /**
+   * Builds and returns a random snowflake. If a previous snowflake was passed,
+   * just update it instead of rebuilding it.
+   */
+  function snowflakeFactory(elem, delay) {
+    if (!elem) {
+      // Three transforms are applied, so three elements are needed-
+      //   1. outermost positions l/r on page, and rotates for a directed fall
+      //   2. .shimmy shakes snowflake left and right
+      //   3. .fall.snow draws the snowflake and transforms it down
+      elem = document.createElement('span');
+      elem.innerHTML = '<span class="shimmy"><span class="fall snow"></span></span>';
+    }
+
+    var pos = Math.round(Math.random() * 100);
+    var rotate = Math.round(Math.random() * SNOWFLAKE_ROTATION) - (SNOWFLAKE_ROTATION / 2);
+    var fallSpeed = randomRange(SNOWFLAKE_SPEED_MIN, SNOWFLAKE_SPEED_MAX);
+    var shimmySpeed = randomRange(SNOWFLAKE_SHIMMY_MIN, SNOWFLAKE_SHIMMY_MAX);
+    var size = Math.round(randomRange(SNOWFLAKE_SIZE_MIN, SNOWFLAKE_SIZE_MAX));
+
+    elem.style.transform = 'rotate(' + rotate + 'deg)';
+    elem.style.left = pos + '%';
+
+    var shimmy = elem.querySelector('.shimmy');
+    webkitStyle(shimmy, 'animationDuration', shimmySpeed + 's');
+    shimmy.style.fontSize = fallSpeed + 'px';  // shimmy width is inverse to speed
+
+    var fall = elem.querySelector('.fall');
+    webkitStyle(fall, 'animationDuration', fallSpeed + 's');
+    webkitStyle(fall, 'animationDelay', (+delay) + 's');
+
+    var snow = elem.querySelector('.snow');
+    snow.style.width = size + 'px';
+
+    return elem;
+  }
+
+  /**
+   * Builds and returns a random cloud. If a previous cloud was passed, just
+   * update it instead of rebuilding it.
+   */
+  function cloudFactory(elem, delay, reverse) {
+    if (!elem) {
+      // Two transforms are applied-
+      //   1. outermost position from top of page
+      //   2. animation from l/r, configured
+      elem = document.createElement('span');
+      elem.innerHTML = '<span class="cloud"></span>';
+    }
+
+    var pos = randomRange(CLOUD_TOP_MIN, CLOUD_TOP_MAX);
+    elem.style.transform = 'translate(0, ' + pos + 'px)';
+
+    var cloud = elem.firstChild;
+    webkitStyle(cloud, 'animationDuration', randomRange(CLOUD_SPEED_MIN, CLOUD_SPEED_MAX) + 's');
+    if (reverse) {
+      webkitStyle(cloud, 'animationDirection', 'reverse');
+    }
+    webkitStyle(cloud, 'animationDelay', (+delay) + 's');
+    cloud.className = 'cloud cloud' + Math.floor(Math.random() * CLOUD_TYPES);
+
+    return elem;
+  }
+
+  Polymer({
+    is: 'dorf-scene',
+
+    behaviors: [window.SantaSceneBehavior],
+
+    properties: {
+      houses: {
+        type: Array
+      },
+      todayHouse: {
+        type: String,
+      },
+      mode: {
+        type: String
+      },
+      easterEggs: {
+        type: Array,
+        readOnly: true,
+        value: Object.freeze(EASTER_EGGS)
+      },
+      countdownFinished: Boolean,
+
+      /**
+       * Set from `santa-app`, because we need to observe this changing.
+       */
+      duringTracker: Boolean,
+
+      /**
+       * URL to share. If null, shares the current href.
+       */
+      shareURL: {
+        type: String,
+        value: null
+      },
+    },
+
+    listeners: {
+      // For prod, <i18n-msg> is removed and textContent will already be
+      // correct. For dev, listen for i18n updates and update the labels.
+      'i18n-language-ready': '_updateCountdownLabels',
+      'easteregg-busstop1.click': '_triggerBus',
+      'easteregg-busstop2.click': '_triggerBus',
+      'easteregg-busstop3.click': '_triggerBus',
+      'easteregg-balloon.click': '_flyBalloon',
+      'easteregg-snowmobile1.click': '_driveSnowmobile',
+      'easteregg-snowmobile2.click': '_driveSnowmobile',
+      'easteregg-snowmobile3.click': '_driveSnowmobile',
+      'easteregg-snowmobile4.click': '_driveSnowmobile',
+    },
+
+    _computeCountdownFinishedClass: function(finished) {
+      return finished ? 'countdown-finished': '';
+    },
+
+    _computeFooterElves: function(finished) {
+      return this.componentDir +
+          (finished ? 'img/day-of-assets-footer.svg' : 'img/footer-elves.svg');
+    },
+
+    /**
+     * Async task for _randomEasterEggs.
+     */
+    _eggTimer: null,
+
+    _randomEasterEggs: function() {
+      this.cancelAsync(this._eggTimer);
+
+      var easterEggs = ['balloon', 'snowmobile1', 'snowmobile2', 'snowmobile3',
+          'snowmobile4', 'busstop1', 'busstop2', 'busstop3'];
+
+      var eggTime = randomRange(RANDOM_EGG_WAIT_MIN, RANDOM_EGG_WAIT_MAX);
+      this._eggTimer = this.async(function() {
+        if (!this.active) {
+          return;  // give up, not active
+        }
+        var eggName = 'easteregg-' +
+            easterEggs[Math.floor(Math.random() * easterEggs.length)];
+        var easterEgg = this.$[eggName];
+        var bounds = easterEgg.getBoundingClientRect();
+
+        // trigger the easter egg only if it's not display: none
+        if (bounds.width && bounds.height) {
+          var eggTrigger = this.listeners[eggName + '.click'];
+          this[eggTrigger]({
+            fakeEvent: true,
+            currentTarget: easterEgg
+          });
+        }
+
+        this._randomEasterEggs();
+      }, eggTime);
+    },
+
+    /**
+     * If the game is being played or not
+     */
+    _isPlayingTicTacToe: false,
+    /**
+     * Which players turn, only 2 players so a bool is fine
+     */
+    _ticTacToeTurn: true,
+    /**
+     * Game cell
+     */
+    _ticTacToeCells: [],
+    _ticTacToeMove: 1,
+    _ticTacToeScore: {'red': 0, 'blue': 0},
+    _ticTacToeCellValues: [1, 2, 4, 8, 16, 32, 64, 128, 256],
+    _ticTacToeWins: [7, 56, 448, 73, 146, 292, 273, 84],
+    _playTicTacToeTimers: [],
+
+    _playTicTacToe: function() {
+      if (!this.active) {
+        return;
+      }
+
+      var ticTacGameBoard = this.$['easteregg-tic-tac-toe'];
+      var redTeam = this.$['easteregg-tic-tac-toe-elves-red'];
+      var blueTeam = this.$['easteregg-tic-tac-toe-elves-blue'];
+
+      if (!this._isPlayingTicTacToe || this._ticTacToeCells.length == 0) {
+        this._isPlayingTicTacToe = true;
+
+        // Setup a new game
+        this.ticTacToeScore = {'red': 0, 'blue': 0};
+
+        this.$['easteregg-tic-tac-toe-win'].classList.remove('red', 'blue',
+          'pos-0', 'pos-1', 'pos-2', 'pos-3', 'pos-4', 'pos-5', 'pos-6', 'pos-7');
+
+        this._ticTacToeCells = [].slice.call(ticTacGameBoard.querySelectorAll('.tic-tac'));
+        this._ticTacToeCells.forEach(function(cell) {
+          cell.classList.remove('cross', 'naught', 'red', 'blue');
+          cell.classList.add('empty');
+        });
+
+        redTeam.classList.remove('draw');
+        redTeam.classList.add('move');
+        blueTeam.classList.remove('draw');
+        blueTeam.classList.add('move');
+      }
+
+      // Random is the best AI....
+      var rnd = Math.floor(Math.random() * this._ticTacToeCells.length);
+      var cell = this._ticTacToeCells.splice(rnd, 1).pop();
+      var index = Array.prototype.indexOf.call(ticTacGameBoard.children, cell);
+      var player = this._ticTacToeTurn ? blueTeam : redTeam;
+      this._playTicTacToeCell(player, cell, index);
+    },
+
+    _playTicTacToeCell: function(player, cell, index) {
+      var moveTime = 500;
+      var drawTime = moveTime + 200;
+      var doneDrawTime = drawTime + 500;
+      var moveBackTime = doneDrawTime + 500;
+      var playAgainTime = moveBackTime + 1000;
+      var posClass = 'to-pos-' + (index + 1);
+      player.classList.add(posClass);
+      this._ticTacToeTurn = !this._ticTacToeTurn;
+      var turn = this._ticTacToeTurn;
+
+      var move = function() {
+        player.classList.remove('move');
+        player.classList.add('draw');
+      };
+
+      var draw = function() {
+        if (turn) {
+          cell.classList.add('cross', 'red');
+        } else {
+          cell.classList.add('naught', 'blue');
+        }
+        cell.classList.remove('empty');
+      };
+
+      var doneDraw = function() {
+        player.classList.remove('draw');
+        player.classList.add('move');
+      };
+
+      var moveBack = function() {
+        player.classList.remove(posClass);
+      };
+
+      this._playTicTacToeTimers[1] = this.async(move.bind(this), moveTime);
+      this._playTicTacToeTimers[2] = this.async(draw.bind(this), drawTime);
+      this._playTicTacToeTimers[3] = this.async(doneDraw.bind(this), doneDrawTime);
+      this._playTicTacToeTimers[4] = this.async(moveBack.bind(this), moveBackTime);
+
+      if (turn) {
+        this.ticTacToeScore['red'] += this._ticTacToeCellValues[index];
+        var w = this._checkTicTacToeWin(this.ticTacToeScore['red']);
+        if (w !== false) {
+          this._showTicTacToeWin('red', w);
+          return;
+        }
+      } else {
+        this.ticTacToeScore['blue'] += this._ticTacToeCellValues[index];
+        var w = this._checkTicTacToeWin(this.ticTacToeScore['blue']);
+        if (w !== false) {
+          this._showTicTacToeWin('blue', w);
+          return;
+        }
+      }
+
+      if (this._ticTacToeCells.length == 0) {
+        // Draw
+        this.fire('analytics-track-event', {category: 'village', action: 'tic-tac', label: 'draw'});
+      }
+
+      this._playTicTacToeTimers[0] = this.async(this._playTicTacToe, playAgainTime);
+    },
+
+    _showTicTacToeWin: function(player, w) {
+      var WIN_LINE_TIME = 2000;
+      var RESTART_GAME_TIME = randomRange(20000, 60000);
+      this._isPlayingTicTacToe = false;
+      var c = 'pos-' + w;
+
+      this.fire('analytics-track-event', {category: 'village', action: 'tic-tac', label: player});
+      this._playTicTacToeTimers[0] = this.async(function() {
+        this.$['easteregg-tic-tac-toe-win'].classList.add(player, c);
+      }, WIN_LINE_TIME);
+
+      this._playTicTacToeTimers[1] = this.async(function() {
+        this.$['easteregg-tic-tac-toe-win'].classList.remove(player, c);
+        this._playTicTacToe();
+      }, RESTART_GAME_TIME);
+    },
+
+    _checkTicTacToeWin: function(score) {
+      for (var i = 0; i < this._ticTacToeWins.length; i++) {
+        if ((this._ticTacToeWins[i] & score) === this._ticTacToeWins[i]) {
+          return i;
+        }
+      }
+      return false;
+    },
+
+    _driveSnowmobile: function(e) {
+      if (!e.fakeEvent) {
+        this.fire('analytics-track-event', {category: 'village', action: 'click', label: 'snowmobile'});
+      }
+      var DRIVE_TIME = 10000;
+      var snowmobile = e.currentTarget;
+      if (snowmobile.classList.contains('drive')) return;
+
+      snowmobile.classList.add('drive');
+      this.async(function() {
+        snowmobile.classList.remove('drive');
+      }, DRIVE_TIME + 1);
+    },
+
+    _flyBalloon: function(e) {
+      if (!e.fakeEvent) {
+        this.fire('analytics-track-event', {category: 'village', action: 'click', label: 'balloon'});
+      }
+
+      var FLIGHT_TIME = 30000;
+      var balloon = this.$['easteregg-balloon'];
+      var balloonRopes = this.$['easteregg-balloon-ropes'];
+      var balloonFlight = this.$['easteregg-balloon-flight'];
+      if (balloon.classList.contains('flying')) return;
+
+      this.fire('sound-trigger', 'village_balloon_click');
+
+      balloon.classList.add('flying');
+      balloonRopes.classList.add('flying');
+      balloonFlight.classList.add('flying');
+      this.async(function() {
+        balloon.classList.remove('flying');
+        balloonRopes.classList.remove('flying');
+        balloonFlight.classList.remove('flying');
+      }, FLIGHT_TIME + 1);
+    },
+
+    _triggerBus: function(e) {
+      if (!e.fakeEvent) {
+        this.fire('analytics-track-event', {category: 'village', action: 'click', label: 'bus'});
+      }
+
+      var BUS_DRIVE_ANIMATION = 10000;
+      var BUS_LOAD_ANIMATION = 3000;
+      var busStop = e.currentTarget;
+      if (busStop.classList.contains('to-stop') ||
+          busStop.classList.contains('from-stop')) {
+        return;
+      }
+
+      busStop.classList.add('to-stop');
+      this.async(function() {
+        if (busStop.classList.contains('bus-load')) {
+          busStop.classList.remove('bus-load');
+        } else {
+          busStop.classList.add('bus-load');
+        }
+        this.async(function() {
+          busStop.classList.remove('to-stop');
+          busStop.classList.add('from-stop');
+
+          this.async(function() {
+            busStop.classList.remove('from-stop');
+          }, BUS_DRIVE_ANIMATION + 1);
+        }, BUS_LOAD_ANIMATION + 1);
+      }, BUS_DRIVE_ANIMATION + 1);
+    },
+
+    _updateCountdownLabels: function() {
+      this.$.count.updateLabels();
+    },
+
+    /**
+     * Calculates the href to load for this house.
+     */
+    _calculateNewTodayHref: function(moduleId) {
+      return this.pageUrl + '#' + moduleId;
+    },
+
+    _calculateTrackerHref: function(pageUrl) {
+      return pageUrl + '#tracker';
+    },
+
+    /**
+     * Calculates the href to load for this house.
+     */
+    _calculateHref: function(house, iced) {
+      if (iced || house.disabled) {
+        return null;
+      }
+      return house.link || this.pageUrl + '#' + house.module;
+    },
+
+    /**
+     * Calculates any optional classes to apply on the `.house` div.
+     */
+    _calculateClass: function(house, iced, todayHouse) {
+      var out = '';
+      if (iced) { out += ' iced'; }
+      if (todayHouse == house.module) { out += ' new-today'; }
+      return out;
+    },
+
+    /**
+     * Calculates the numeric (i.e., day of month) date for this Date.
+     */
+    _calculateDateNo: function(date) {
+      return date && date.getDate ? date.getDate() : '';
+    },
+
+    _calculateIcon: function(id, house) {
+      return this.componentDir + 'img/building-' + id + '.svg';
+    },
+
+    _calculateIcedIcon: function(id, house) {
+      return this.componentDir + 'img/building-' + id + '-ice.svg';
+    },
+
+    _calculateCard: function(id, hdpi) {
+      // TODO(samthor): non-2x versions if they can be made smaller
+      return this.componentDir + 'img/card-' + id + '_2x.png';
+    },
+
+    /**
+     * Returns the string from the passed Object in the form `type-id`. Used
+     * to look up dynamic strings.
+     */
+    _string: function(type, id, strings) {
+      return strings[type + '-' + id];
+    },
+
+    _computeDrawerWidth: function(smallScreen) {
+      return smallScreen ? '100%' : '400px';
+    },
+
+    _scrollHandler: function(e) {
+      var scroller = e.detail.target;
+      this.toggleClass('scrolling', scroller.scrollTop > 0, this.$.toolbar);
+    },
+
+    _calculateShowTodayHouse: function(todayHouse, mode) {
+      if (mode == 'cast') {
+        return false;
+      }
+      return todayHouse != '';
+    },
+
+    _calculateNewTodayClass: function(todayHouse, moduleId) {
+      return todayHouse == moduleId ? 'new-today' : '';
+    },
+
+    /**
+     * Basic helper for Polymer elements.
+     */
+    _equal: function(a, b) {
+      return a == b;
+    },
+
+    _calculateDiveURL: function(mode) {
+      if (mode == 'portal') {
+        return (location.pathname + 'dive');
+      }
+      return '/santadive/';
+    },
+
+    _onHousesOver: function(event) {
+      if (!event.target || event.target.localName != 'a' || !event.target.href) {
+        return;
+      }
+      this.fire('sound-trigger', 'village_bubble_appear');
+    },
+
+    _onHousesOut: function(event) {
+      if (!event.target || !event.target.classList.contains('card')) {
+        return;
+      }
+      this.fire('sound-trigger', 'village_bubble_disappear');
+    },
+
+    onPreload: function() {
+      this.preloadSounds('village_load_sounds');
+      this.preloadImages([
+        'img/road.svg',
+        'img/ground.svg',
+        'img/sun.svg',
+        'img/cloud1.svg',
+        'img/cloud2.svg',
+        'img/cloud3.svg',
+        'img/header-bg.svg',
+        '../../elements/countdown/img/number-bg.svg',
+      ]);
+
+      var isMobile = (window.innerWidth < 768);
+      if (isMobile) {
+        this.preloadImages([
+          'img/mobile-header.svg',
+          'img/mobile-header-elves.svg',
+        ]);
+      }
+
+      // Preload the first ~7 houses.
+      var houses = this.houses || (this.santaApp && this.santaApp._houses) || [];
+      for (var i = 0; i < 7 && i < houses.length; ++i) {
+        var house = houses[i];
+        var id = house.module;
+
+        var preload = [];
+
+        if (!isMobile) {
+          preload.push('img/building-' + id + '.svg');
+        }
+        if (this.santaApp.mode != 'cast') {
+          preload.push('img/card-' + id + '_2x.png');
+          if (house.iced && !isMobile) {
+            preload.push('img/building-' + id + '-ice.svg')
+          }
+        }
+        this.preloadImages(preload);
+      }
+
+    },
+
+    onShow: function() {
+      this.fire('sound-ambient', 'music_start_village');
+      this.fire('sound-ambient', 'village_start');
+
+      // Start timer one tick after scene is shown.
+      this.async(function() {
+        this.$.count.start();
+      });
+
+      this._startEasterEggs();
+
+      var eh = this.$.effectholder;
+      eh.textContent = '';  // clear
+
+      var ratio = 1;
+      if (this.santaApp.mode == 'cast') {
+        ratio = 0.5;
+      }
+
+      for (var i = 0, count = Math.floor(ratio * SNOWFLAKE_COUNT); i < count; ++i) {
+        // Delay snowflakes by their count+5 sec.
+        var x = snowflakeFactory(null, i + 5);
+        eh.appendChild(x);
+      }
+      for (var i = 0, count = Math.floor(ratio * CLOUD_COUNT); i < count; ++i) {
+        // Delay clouds by their count+1 sec, and every second is reverse.
+        var x = cloudFactory(null, i + 1, i % 2);
+        eh.appendChild(x);
+      }
+    },
+
+    onHide: function() {
+      this.fire('sound-ambient', 'village_end');
+      this.$.count.stop();
+      this.$.effectholder.textContent = '';
+      this._stopEasterEggs();
+    },
+
+    _pegmanStep: function() {
+      if (!this.active) {
+        return;  // give up, not active
+      }
+      var pegman = this.$['village-pegman'];
+      if (!pegman.classList.contains('active')) {
+        // fall from the sky
+        pegman.classList.add('active');
+      } else {
+        pegman.classList.add('fadeout');
+        this.async(function() {
+          pegman.classList.remove('fadeout', 'active');
+        }, 500);
+      }
+      this.async(this._pegmanStep, randomRange(PEGMAN_WAIT_MIN, PEGMAN_WAIT_MAX));
+    },
+
+    _startEasterEggs: function() {
+      if (this.santaApp.mode != 'cast') {
+        this._stopEasterEggs();
+        this._randomEasterEggs();  // stops self if no longer active
+        this._playTicTacToe();
+      }
+
+      this._pegmanStep();  // stops self if not active
+    },
+
+    _stopEasterEggs: function() {
+      for (var i = 0; i < this._playTicTacToeTimers.length; i++) {
+        this.cancelAsync(this._playTicTacToeTimers[i]);
+      }
+      this._playTicTacToeTimers = [];
+
+      this.cancelAsync(this._eggTimer);
+    },
+
+    _isCastMode: function(mode) {
+      return mode == 'cast';
+    },
+
+    /**
+     * Wraps `santaApp.colorForRoute`.
+     */
+    _colorForRoute: function(santaApp, id) {
+      return santaApp.colorForRoute(id);
+    },
+
+  });
+})();
+</script>
+</template>
+</dom-module>

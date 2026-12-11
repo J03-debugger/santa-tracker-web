@@ -1,0 +1,1055 @@
+$name: 'module-dorf';
+
+@import "../shared/sass/_mixins.scss";
+
+@import "sass/variables";
+@import "sass/animations";
+
+$width-big: 600px;
+$toolbar-size: 64px;
+
+[lang='de'] ##{$name} {
+  h1 {
+    font-size: 62px !important;
+  }
+}
+
+##{$name} {
+  background: #f5f2e2;
+  position: relative;
+  min-width: 320px;  // force 320px min width, i.e., iPhone 4/5+
+
+  &.countdown-finished {
+    #village-footer {
+      img {
+        // finished image is much taller; keep to max size
+        width: 800px;
+        max-width: 100%;
+      }
+    }
+
+    header {
+      #header-content {
+        #count-down, p {
+          display: none;
+        }
+
+        h1 {
+          position: relative;
+          top: 70px;
+        }
+
+        .village-tracker-link {
+          display: block;
+          background: #83CE00;
+          box-shadow: 0 3px 0 #659e00;
+          text-decoration: none;
+          color: #fff;
+          font-weight: 600;
+          font-size: 16px;
+          border-radius: 4px;
+          line-height: 33px;
+          padding: 0 21px;
+          position: relative;
+          top: 229px;
+          pointer-events: all;
+
+          &:active {
+            box-shadow: 0 1px 0 #659e00;
+            margin-top: 2px;
+          }
+
+          &::before {
+            content: '';
+            position: absolute;
+            top: -135px;
+            left: 0;
+            width: 122px;
+            height: 101px;
+            background: url(img/santa-takeoff.svg) no-repeat;
+            background-size: cover;
+          }
+
+          @media (max-width: ($width-tablet - 1)) {
+            top: 149px;
+
+            &::before {
+              top: -107px;
+            }
+          }
+        }
+
+        #ornament {
+          position: absolute;
+          top: 10px;
+          left: 50%;
+          transform: translate(-50%);
+          background: url(img/day-of-assets-globe.svg) 50% 20% no-repeat;
+          background-size: contain;
+          width: 453px;
+          height: 396px;
+
+          @media (max-width: ($width-tablet - 1)) {
+            width: 226px;
+            height: 198px;
+            top: 5px;
+          }
+        }
+      }
+    }
+  }
+
+  p {
+    margin: 35px auto 0;
+    color: #fff;
+    text-align: center;
+    font-weight: 400;
+    font-size: 22px;
+    line-height: 26px;
+    max-width: 480px;
+  }
+
+  header {
+    // NOTE: This is intentionally not position: relative (or absolute, ...)
+    // so that we don't create a new z-index heirarchy. Conveniently, the
+    // <header> element is always shown at 0,0, so positioning is still easy.
+    height: 385px;
+    background: #47c6ee;
+    background: linear-gradient(to bottom, rgba(61,218,242,1) 0%, rgba(140,232,248,1) 86%, rgba(153,234,249,1) 100%);
+    overflow: visible;
+
+    // By default, there's nothing user-interactable here.
+    pointer-events: none;
+
+    #header-background {
+      z-index: $base-background-z-index;
+      height: 665px;
+      background-image: url(img/header-bg.svg);
+      background-repeat: repeat-x;
+      background-position: 50% 100%;
+      background-size: 1618px 791px;
+      position: absolute;
+      width: 100%;
+    }
+
+    /** Contains all effects, like snow, the airplane etc. */
+    #header-skyeffect {
+      z-index: $base-raised-z-index;
+      position: absolute;
+      width: 100%;
+      height: 630px;
+      overflow: hidden;
+
+      span {
+        display: inline-block;
+        position: absolute;
+      }
+
+      .shimmy {
+        animation: #{$name}-shimmy 15s infinite ease-in-out;
+      }
+      .fall {
+        opacity: 0;  // this will be overwritten by animation
+        animation: #{$name}-fall 35s infinite linear;
+      }
+      .snow {
+        position: absolute;
+        width: 16px;
+      }
+      .snow::before {
+        content: "";
+        float: left;
+        width: 100%;
+        padding-top: 100%;
+        margin-left: -50%;
+        background: white;
+        border-radius: 10000px;
+      }
+
+      .sun {
+        position: absolute;
+        top: 32px;
+        left: 70%;
+        width: 107px;
+        height: 109px;
+        background: url(img/sun.svg) no-repeat;
+      }
+
+      .plane {
+        position: absolute;
+        top: 32px;
+        width: 171px;
+        height: 82px;
+        margin-left: -(171px/2);
+        background: url(img/plane.svg) center no-repeat;
+        // this only animates across the screen for <10% of the time
+        animation: #{$name}-plane 75s infinite linear;
+      }
+      .cloud {
+        opacity: 0.5;
+        transform: translate(-400px);  // rest off-screen
+        position: absolute;
+        width: 113px;
+        height: 68px;
+        margin-left: -(113px/2);
+        background: transparent center no-repeat;
+        background-size: contain;
+        // this only animates across the screen for <10% of the time
+        animation: #{$name}-cloud 25s infinite linear;
+      }
+      .cloud0 {
+        background-image: url(img/cloud1.svg);
+      }
+      .cloud1 {
+        background-image: url(img/cloud2.svg);
+      }
+      .cloud2 {
+        background-image: url(img/cloud3.svg);
+      }
+
+      #village-pegman {
+        $img-width: 192px;
+        $img-height: 128px;
+
+        @include will-change(transform, opacity);
+        transform: translateY(-1000px) translateZ(0);  // hide offscreen
+        pointer-events: auto;
+
+        position: absolute;
+        overflow: hidden;
+
+        &.fadeout {
+          transition: opacity 0.5s;
+          opacity: 0;
+        }
+
+        #village-pegman-image {
+          width: $img-width;
+          height: $img-height;
+          display: block;
+          background: url(img/pegman-frames.png);
+          background-repeat: no-repeat;
+          background-size: $img-width ($img-height * 3);
+          font-size: 0;
+        }
+
+        left: calc(50% + 520px);
+
+        @media (max-width: ($width-desktop - 1)) {
+          top: 20px;
+          left: calc(50% + 300px);
+
+          #village-pegman-image {
+            transform: scale(0.6);
+          }
+        }
+        @media (max-width: ($width-tablet - 1)) {
+          // Land pegman right in the middle of the village, where there's just snow.
+          left: calc(50% - 120px);
+        }
+
+        &.active {
+          animation: 10s #{$name}-skydive ease-in;
+          animation-fill-mode: forwards;
+          #village-pegman-image {
+            animation: 6s #{$name}-skydive-image steps(2);
+            animation-delay: 4s;
+            animation-fill-mode: both;
+          }
+        }
+      }
+    }
+
+    #header-content {
+      z-index: $base-raised-z-index;
+      position: absolute;
+      width: 100%;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      text-align: center;
+      flex-direction: column;
+      position: relative;
+
+      // NOTE: Give this a layer, as it extends over its neighbour to the
+      // south, and Chrome is confused when painting.
+      @include will-change();
+
+      #ornament {
+        position: absolute;
+        top: 60px;
+        left: 50%;
+        transform: translate(-50%);
+        background: url(img/ornament.svg) 50% 20% no-repeat;
+        background-size: contain;
+        width: 450px;
+        height: 250px;
+        z-index: -10;  // hide in background
+
+        @media (max-width: ($width-tablet - 1)) {
+          top: 20px;
+          width: 300px;
+        }
+      }
+
+      #count-down {
+        padding: 60px 0 30px 0;
+
+        &.mode-cast {
+          padding-top: 70px;
+          padding-bottom: 55px;
+          transform: scale(1.55);
+
+          text-shadow: 0 1px 0 rgba(0, 0, 0, 0.125) !important;
+        }
+      }
+
+      .village-tracker-link {
+        display: none;
+      }
+
+      // NOTE: This is used for the countdown timer.
+      h2 {
+        font-size: 12px;
+        letter-spacing: 1px;
+        font-weight: 600;
+        color: #fff;
+        margin: 6px 0;
+        line-height: 12px;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        @include will-change();
+        margin: 0 8px;
+        font-family: 'Lobster', sans-serif;
+        font-size: 72px;
+        line-height: 54px;
+        color: white;
+        text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+        transform: rotateZ(-3deg) skew(-4deg);
+      }
+
+      p {
+        font-weight: 500;
+        margin-top: 35px;
+        letter-spacing: -1px;
+      }
+
+      .castlogo {
+        width: 120px;
+        height: 30px;
+        background: url(img/google_logo.svg) no-repeat center;
+        background-size: contain;
+        margin-bottom: 14px;
+      }
+    }
+
+    #header-mobilevillage {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 80px;
+      display: none;
+    }
+    #header-mobileelves {
+      position: absolute;
+      top: 210px + 180px;
+      width: 320px;
+      left: 20px;
+      height: 120px;
+      display: none;
+    }
+  }
+
+  /** House data */
+  @import "sass/houses";
+
+  /** Village flexbox */
+  #village-all {
+    z-index: $base-background-z-index;
+    position: relative;  // nb. creates a z-index layer for children
+    overflow: hidden;
+
+    #mobiletext {
+      display: none;
+    }
+
+    #houses {
+      position: relative;
+      display: flex;
+      flex-flow: wrap;
+    }
+  }
+
+  .house {
+    position: relative;
+    color: #fff;
+    text-align: center;
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    h4 {
+      margin: 0;
+      padding-top: 0.25em;
+      font-family: 'Lobster', sans-serif;
+      font-size: 2.875em;
+      line-height: 1.5em;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+      transform: rotateZ(-3deg);
+    }
+    h3 {
+      margin: 0;
+      font-size: 1em;
+      line-height: 1.5em;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+    }
+
+    /** Common card styling */
+    .link {
+      color: white;
+      text-decoration: none;
+      text-align: center;
+
+      .card {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        color: white;
+
+        // disabled cards only
+        .color {
+          width: 100%;
+          height: 100%;
+          position: absolute;
+          display: none;
+          background: #00c6ed;
+        }
+
+        .text {
+          width: 100%;
+          height: 100%;
+          position: absolute;
+          display: flex;
+          flex-flow: column;
+          align-items: center;
+
+          .img-lock {
+            width: 42px;
+            height: 42px;
+            background: url(img/lock.svg) no-repeat center;
+            background-size: contain;
+          }
+        }
+
+        .image {
+          width: 100%;
+          height: 100%;
+          position: absolute;
+          z-index: -1;  // behind text
+        }
+
+        .launchdate {
+          font-family: 'Lobster', sans-serif;
+          font-size: 1.5em;
+          line-height: 1.4em;
+          padding-top: 0.25em;
+          text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        .label {
+          position: absolute;
+          bottom: 4%;
+          right: 50%;
+          transform: translate(($height-newcard-mobile * 0.5) + 14px) rotate(12deg);
+          background: url(img/new-today-tag.svg) center no-repeat;
+          background-size: cover;
+          box-sizing: border-box;
+          width: 85px;
+          height: 53px;
+          padding: 0 4px 9px 16px;
+          line-height: 44px;
+          font-size: 14px;
+          font-family: 'Lobster', sans-serif;
+          font-weight: 400;
+          text-align: center;
+        }
+      }
+    }
+  }  // .house
+  .house-new-today {
+    a {
+      position: absolute;
+      top: percent(-20px, $dim-house);
+      left: percent(-5px, $dim-house);
+      height: percent(280px * $svg-ratio, $dim-house);
+      width:  percent(315px * $svg-ratio, $dim-house);
+      z-index: $house-z-index-front;
+
+      div.card {
+        @include will-change(transform);
+        transform: translateY(0);
+        transition: transform 0.5s cubic-bezier(0.47, 2.02, 0.31, -0.36);
+      }
+      &:hover {
+        div.card {
+          transform: translateY(-16px);
+          transition: transform 0.2s;
+        }
+      }
+    }
+
+    div.card {
+      background: center no-repeat;
+      background-size: cover;
+
+      width: 100%;
+      height: 100%;
+      padding-right: 5%;
+      box-sizing: border-box;
+
+      display: flex;
+      flex-direction: column;
+      position: relative;
+
+      h4 {
+        margin-top: -0.8em;
+        text-align: center;
+        font-size: 2.275em;
+        transform: rotateZ(-6deg);
+        font-weight: 400;
+      }
+    }
+  }  // .house-new-today
+
+  &.countdown-finished {
+    #village-footer {
+      padding-bottom: 0;
+    }
+  }
+
+  #village-footer {
+    z-index: $base-background-z-index;
+    position: relative;
+    padding-bottom: 8px;
+    background: url(img/footer-snow-tile.svg) center 110% repeat-x;
+    background-size: 1000px;
+    min-height: 200px;
+    margin-top: -200px;  // nb: removed on mobile
+
+    // NOTE: Give this a layer, as it extends over its neighbour to the north,
+    // and Chrome is confused when painting.
+    @include will-change();
+
+    p {
+      margin: 20px auto;
+      padding: 0 12px;
+      color: #3474ba;
+      font-weight: 500;
+      font-size: 22px;
+      line-height: 26px;
+      max-width: 400px;
+    }
+
+    img {
+      max-width: $width-desktop + 240px;
+      margin: 20px auto 0;
+      display: block;
+    }
+  }
+
+  #village-donate {
+    background: #48d891;
+    color: white;
+
+    #wrapper {
+      margin: 0 auto;
+      max-width: 768px;
+      padding: 32px 16px;
+      min-height: 250px;
+      background: url(img/donate-kids.svg) bottom right no-repeat;
+
+      h3 {
+        margin: 0;
+        font-family: 'Lobster', sans-serif;
+        font-size: 2.0em;
+        line-height: 1.0em;
+        padding-bottom: 0.4em;
+        font-size: 200;
+        letter-spacing: 1px;
+      }
+
+      p {
+        margin: 0;
+        text-align: left;
+        font-size: 1.1em;
+        line-height: 1.5em;
+        font-weight: 600;
+      }
+
+      .button {
+        background: url(img/donate-ornament.svg) center no-repeat;
+        background-size: contain;
+        display: inline-block;
+        margin-top: 24px;
+        @include will-change();
+
+        a {
+          display: inline-block;
+          margin: 20px 32px 26px;
+
+          color: #fff;
+          font-family: 'Roboto', sans-serif;
+          font-size: 1em;
+          text-transform: uppercase;
+          font-weight: bold;
+          background-color: #FCC600;
+          bottom: 0px;
+          padding: 12px 24px;
+          letter-spacing: 1px;
+          font-weight: 700;
+          border-radius: 5px;
+          box-shadow: 0 6px 0 #E98D23;
+          text-decoration: none;
+          position: relative;
+          transition: transform 0.1s, box-shadow 0.1s;
+
+          &:active {
+            transform: translateY(8px);
+            box-shadow: none;
+          };
+        }
+      }
+    }
+  }
+
+  /** Tablet/desktop specific styles. */
+  @media (min-width: $width-tablet) {
+    font-size: 16px;
+
+    #village-all {
+      padding-bottom: 300px;
+
+      // Move the village up by 30px, but give the layer an extra 30px to work
+      // with: this gives space for the hover cards.
+      margin-top: 0 - $village-offset-up - $village-extra-padding;
+      padding-top: $village-extra-padding;
+
+      @import "sass/eastereggs";
+
+      #houses {
+        align-items: flex-start;
+        margin: 0 auto;
+        width: $width-desktop;
+        height: $height-desktop;
+        z-index: 10;
+      }
+
+      #ground {
+        z-index: 1;
+        position: absolute;
+        background-image: url(img/ground.svg);
+        background-repeat: repeat-x;
+        background-size: $ground-size-w $ground-size-h;
+        background-position: 50% 0;
+        width: 100%;
+        height: 100%;
+        top: $ground-top + $village-extra-padding;
+      }
+
+      #road {
+        position: absolute;
+        z-index: 2;
+        background-image: url(img/road.svg);
+        background-repeat: no-repeat;
+        background-position: 50% 0;
+        background-size: $road-size-w $road-size-h;
+        width: 100%;
+        height: 100%;
+        top: $road-top + $village-extra-padding;
+      }
+
+      .house {
+        position: relative;
+        width: $dim-house;
+        height: $dim-house;
+
+        .assets {
+          .ice {
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 2s ease-out;
+            will-change: none;  // don't create a layer; this only transitions once
+          }
+
+          .launchdate {
+            pointer-events: none;
+            user-select: none;
+            position: absolute;
+            background: url(img/number-bg-dark.svg) center no-repeat;
+            background-size: contain;
+            transform: translate(-50%, -50%);
+            width: 1.6em;
+            height: 1.6em;
+            font-family: "Lobster";
+            font-size: 2.5em;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+          }
+        }
+
+        &.iced {
+          .assets {
+            .building {
+              a, h3 {
+                display: none;
+              }
+            }
+            .ice {
+              opacity: 1;
+            }
+          }
+          h5 {
+            display: none;
+          }
+        }
+      }  // .house
+    }
+
+    .assets {
+      // This is the same size as its parent, but ties in with _houses setting
+      // z-index here. This ensures that building/ice is layered correctly with
+      // other village things like easter eggs.
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+
+    /**
+     * Each house's action is basically positioned at its center bottom point,
+     * something like its door. The label, e.g. "Play", "Learn" etc is shown
+     * just under this point. It provides the base for a touch area.
+     */
+    .action {
+      $size: percent($link-target-size, $dim-house);
+      $size-half: percent($link-target-size / 2, $dim-house);
+
+      position: absolute;
+      width: $size;
+      height: $size;
+      margin-bottom: -$size;
+      margin-left: -$size-half;
+
+      h5 {
+        margin: 0;
+        font-size: 12px;
+        letter-spacing: 1px;
+        font-weight: 600;
+        color: #fff;
+        line-height: 12px;
+        text-transform: uppercase;
+        text-align: center;
+        color: #37afdb;
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.125);
+        position: relative;  // so .housez class can take effect
+      }
+
+      .link {
+        // These 100%'s refer to the size of our parent .action.
+        width: 100%;
+        height: 100%;
+        left: 0%;
+        bottom: 100%;
+        position: absolute;
+        z-index: 30000;
+        margin-bottom: percent($action-offset-top, $dim-house);
+
+        // Create a layer: this hints to browsers that yes, this card _REALLY IS_
+        // above everything else. Since there's no background/color etc, it's
+        // ignored anyway.
+        @include will-change();
+
+        $duration-in: 0.23s;
+        $easing-in: cubic-bezier(0,1,.33,1.28);
+        $duration-out: 0.2s;
+        $easing-out: cubic-bezier(.83,.02,1,.01);
+        $easing-rotate-in: ease-out;
+
+        .card {
+          $hs: $hover-card-size / 2;
+          width: $hover-card-size !important;
+          height: $hover-card-size !important;
+          margin: (-$hs) 0 0 (-$hs);
+          @include will-change(transform, opacity);
+          transition: transform $duration-out $easing-out, opacity $duration-out $easing-out;
+          transform: scale(0);
+          opacity: 0.25;
+          left: 50%;
+          top: 50%;
+
+          .label {
+            display: none;  // hide the 'new' label
+          }
+
+          .image {
+            border-radius: 10000px;
+            box-shadow: 4px 14px 0 rgba(0, 0, 0, .125);
+          }
+
+          .launchdate {
+            display: none;
+          }
+
+          .image {
+            transform: rotate(10deg);
+            transition: transform .01s ease-out $duration-out;
+          }
+        }
+
+        // only change state on links with hrefs
+        &[href]:hover, &[href]:active {
+          .card {
+            transition: transform $duration-in $easing-in, opacity $duration-in $easing-in;
+            transform: scale(1);
+            opacity: 1;
+
+            .image {
+              transform: rotate(0deg);
+              transition: transform $duration-in $easing-rotate-in .02s;
+            }
+          }
+        }
+      }  // .link
+    } // .action
+  }
+
+  /** Tablet village. Shrunk version of desktop. */
+  @media (max-width: ($width-desktop - 1)) and (min-width: $width-tablet) {
+    font-size: 12px;
+
+    .action {
+      .link {
+        .card {
+          $hs: $hover-card-size * $tablet-desktop-ratio / 2;
+          width: $hover-card-size * $tablet-desktop-ratio !important;
+          height: $hover-card-size * $tablet-desktop-ratio !important;
+          margin: (-$hs) 0 0 (-$hs);
+        }
+      }
+    }
+
+    #village-all {
+      margin-top: (0 - $village-offset-up - $village-extra-padding) * $tablet-desktop-ratio;
+      padding-top: $village-extra-padding * $tablet-desktop-ratio;
+
+      #houses {
+        width: $width-tablet;
+        height: $height-tablet;
+        .house {
+          width: $dim-house * $tablet-desktop-ratio;
+          height: $dim-house * $tablet-desktop-ratio;
+
+          .building {
+            a {
+              img {
+                width: $hover-card-size * $tablet-desktop-ratio;
+                height: $hover-card-size * $tablet-desktop-ratio;
+                margin: #{-$hover-card-size * $tablet-desktop-ratio}px 0 0 #{-$hover-card-size * $tablet-desktop-ratio}px;
+              }
+            }
+          }
+        }
+      }
+
+      #ground {
+        background-size: ($ground-size-w * $tablet-desktop-ratio) ($ground-size-h * $tablet-desktop-ratio);
+        top: ($ground-top + $village-extra-padding) * $tablet-desktop-ratio;
+      }
+      #road {
+        background-size: ($road-size-w * $tablet-desktop-ratio) ($road-size-h * $tablet-desktop-ratio);
+        top: ($road-top + $village-extra-padding) * $tablet-desktop-ratio;
+      }
+    }
+  }
+
+  /** All mobile villages (two cols) */
+  @media (max-width: $width-tablet - 1) {
+    font-size: 14px;
+
+    header {
+      margin-bottom: -80px;
+
+      #header-content {
+        #count-down {
+          padding-top: 90px;
+        }
+        p, h1 {
+          display: none;
+        }
+      }
+
+      #header-skyeffect {
+        margin-top: -180px;
+      }
+      #header-background {
+        margin-top: -180px;
+        height: 305px + 180px;
+        background-position: center;
+      }
+
+      #header-mobilevillage {
+        display: block;
+        background: url(img/mobile-header.svg) center bottom no-repeat;
+      }
+      #header-mobileelves {
+        display: block;
+        background: url(img/mobile-header-elves.svg) center left no-repeat;
+      }
+    }
+
+    #village-all {
+      #mobiletext {
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.33);
+        display: block;
+        background: #00c6ed;
+        color: white;
+        padding: 17px 24px 16px;
+        border-bottom: 2px solid rgba(0, 0, 0, 0.125);
+
+        p {
+          font-size: 1.4em;
+          line-height: 1.45em;
+          letter-spacing: -1px;
+          font-weight: 500;
+
+          text-shadow: 0 1px 0 rgba(0, 0, 0, 0.125);
+          margin: 0 auto;
+        }
+      }
+
+      #houses {
+        align-items: stretch;
+
+        .house-new-today {
+          display: none;
+        }
+        h5 {
+          display: none;  // this is Play/Learn etc below houses
+        }
+
+        .house {
+          width: 50%;
+          min-height: $height-card-mobile;
+          flex-grow: 1;
+
+          &[disabled] {
+            display: none;  // don't display in flexbox at all
+          }
+
+          .assets {
+            display: none;
+          }
+
+          .text {
+            margin-top: 12px;
+
+            .launchdate {
+              margin: 0;
+              margin-top: -8px;
+              font-size: 2em;
+              line-height: 1.4em;
+              text-shadow: none;
+            }
+            h4 {
+              display: none;
+            }
+            h3 {
+              letter-spacing: 1px;
+              font-size: 1em;
+              line-height: 1em;
+              font-weight: 500;
+              color: #fff;
+              margin-top: 2px;
+              text-transform: uppercase;
+              font-family: inherit;
+              transform: none;
+              text-shadow: none;
+            }
+          }
+
+          &.iced {
+            .text {
+              h3, h4 {
+                display: none;
+              }
+            }
+
+            .text {
+              margin: 0;
+              justify-content: center;
+              .launchdate {
+                font-size: 5em;
+              }
+            }
+
+            // fade out iced cards
+            .color {
+              display: block;
+              opacity: 0.75;
+            }
+          }
+
+          &.new-today {
+            height: $height-newcard-mobile;
+
+            .text {
+              margin-top: 24px;
+            }
+
+            .card {
+              // use natural size
+              background: url(img/new-today-path.svg) center no-repeat;
+            }
+          }
+        }  // .house
+      }
+
+      #ground, #road, .easter-egg {
+        display: none;
+      }
+    }
+
+    #village-footer {
+      margin-top: 0;
+      background-size: 500px;
+    }
+    #village-donate {
+      #wrapper {
+        min-height: 350px;
+      }
+    }
+  }
+
+  /** Mobile village (one col) */
+  @media (max-width: $width-twocol) {
+    #village-all {
+      #houses {
+        .house {
+          width: 100%;
+        }
+      }
+    }
+    #village-donate {
+      #wrapper {
+        min-height: 400px;
+      }
+    }
+  }
+}
