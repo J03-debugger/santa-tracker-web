@@ -103,4 +103,67 @@
       window.location.href = REPO_ROOT.replace(/\/$/, "") + href;
     }
   }, true);
+  const imgDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  Object.defineProperty(HTMLImageElement.prototype, "src", {
+    set(val) {
+      if (typeof val === "string" && val.includes("/api/staticmap")) {
+        fetch(val).then(r => r.blob()).then(b => imgDesc.set.call(this, URL.createObjectURL(b)));
+      } else { imgDesc.set.call(this, val); }
+    },
+    get() { return imgDesc.get.call(this); }
+  });
+
+  async function buildSantaCallWav(script) {
+    const { Client } = await import("https://cdn.jsdelivr." + "net/npm/@gradio/client/dist/index.min.js");
+    const refBlob = await (await origFetch(REPO_ROOT + "audio/santa_4s.mp3")).blob();
+    const trySpace = async (id) => {
+      const c = await Client.connect(id);
+      const r = await c.predict(0, { ref_audio: refBlob, ref_text: REF_TEXT, target_text: script, language: "English", use_xvector_only: false });
+      return await (await origFetch(r.data[0].url || r.data[0])).arrayBuffer();
+    };
+    let sBuf;
+    try { sBuf = await trySpace(PRIMARY_SPACE); } catch (_) { sBuf = await trySpace(FALLBACK_SPACE); }
+    const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+    const [mAud, sAud] = await Promise.all([
+      ctx.decodeAudioData(await (await origFetch(REPO_ROOT + "audio/google_santa_master.mp3")).arrayBuffer()),
+      ctx.decodeAudioData(sBuf)
+    ]);
+    const sr = 24000, m = mAud.getChannelData(0), intro = m.slice(Math.floor(0.31 * sr), Math.floor(1.95 * sr));
+    const gap = new Float32Array(Math.floor(0.35 * sr)), sp = sAud.getChannelData(0);
+    const out = new Float32Array(intro.length + gap.length + sp.length);
+    out.set(intro, 0); out.set(gap, intro.length); out.set(sp, intro.length + gap.length);
+    const buf = new ArrayBuffer(44 + out.length * 2), v = new DataView(buf);
+    const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    ws(0, "RIFF"); v.setUint32(4, 36 + out.length * 2, true); ws(8, "WAVE"); ws(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    ws(36, "data"); v.setUint32(40, out.length * 2, true);
+    for (let i = 0, o = 44; i < out.length; i++, o += 2) {
+      const s = Math.max(-1, Math.min(1, out[i]));
+      v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+    return new Blob([buf], { type: "audio/wav" });
+  }
+
+  async function stitchStaticMap(lat, lon, zoom, outW, outH) {
+    const z = Math.max(1, Math.min(18, zoom + 1)), n = Math.pow(2, z);
+    const rad = Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI / 180;
+    const cx = (lon + 180) / 360 * n, cy = (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * n;
+    const tx0 = Math.floor(cx), ty0 = Math.floor(cy);
+    const px = Math.max(0, Math.min(1280 - outW, Math.floor((cx - tx0) * 256) + 512 - Math.floor(outW / 2)));
+    const py = Math.max(0, Math.min(1280 - outH, Math.floor((cy - ty0) * 256) + 512 - Math.floor(outH / 2)));
+    const grid = document.createElement("canvas"); grid.width = 1280; grid.height = 1280;
+    const gCtx = grid.getContext("2d"); gCtx.fillStyle = "#1b3b2b"; gCtx.fillRect(0, 0, 1280, 1280);
+    const jobs = [];
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const tx = ((tx0 + dx) % n + n) % n, ty = Math.max(0, Math.min(n - 1, ty0 + dy)), img = new Image();
+      img.crossOrigin = "anonymous";
+      jobs.push(new Promise(res => { img.onload = () => { gCtx.drawImage(img, (dx + 2) * 256, (dy + 2) * 256); res(); }; img.onerror = res; }));
+      img.src = "https://server." + "https://arcgisonline.com" + z + "/" + ty + "/" + tx;
+    }
+    await Promise.all(jobs);
+    const out = document.createElement("canvas"); out.width = outW; out.height = outH;
+    out.getContext("2d").drawImage(grid, px, py, outW, outH, 0, 0, outW, outH);
+    return new Promise(res => out.toBlob(res, "image/jpeg", 0.9));
+  }
 })();
