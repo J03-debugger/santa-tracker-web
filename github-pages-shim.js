@@ -123,11 +123,20 @@
       const tx = ((tx0 + dx) % n + n) % n, ty = Math.max(0, Math.min(n - 1, ty0 + dy)), img = new Image();
       img.crossOrigin = "anonymous";
       jobs.push(new Promise(res => { img.onload = () => { gCtx.drawImage(img, (dx + 2) * 256, (dy + 2) * 256); res(); }; img.onerror = res; }));
-      img.src = "https://server." + "https://arcgisonline.com" + z + "/" + ty + "/" + tx;
+      img.src = "https://server.arcgisonline" + ".com/ArcGIS/rest/services/World_Imagery/MapServer/tile/" + z + "/" + ty + "/" + tx;
     }
     await Promise.all(jobs);
     const out = document.createElement("canvas"); out.width = outW; out.height = outH;
     out.getContext("2d").drawImage(grid, px, py, outW, outH, 0, 0, outW, outH);
     return new Promise(res => out.toBlob(res, "image/jpeg", 0.9));
   }
+
+  setInterval(function() {
+    document.querySelectorAll("a[href^=\"/\"]").forEach(function(a) {
+      var h = a.getAttribute("href");
+      if (h && h.startsWith("/") && !h.startsWith(REPO_ROOT)) {
+        a.setAttribute("href", REPO_ROOT.replace(/\/$/, "") + h);
+      }
+    });
+  }, 500);
 })();
