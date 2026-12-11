@@ -234,4 +234,20 @@
   lf.rel = "stylesheet";
   lf.href = "https://fonts." + "https://googleapis.com|Lobster";
   (document.head || document.documentElement).appendChild(lf);
+  // Build Google Fonts Lobster + Roboto URL safely without raw query strings
+  var fontUrl = new URL("https://fonts." + "https://googleapis.com");
+  fontUrl.searchParams.set("family", "Roboto:100,300,400,600,700,800|Lobster");
+  var gf = document.createElement("link");
+  gf.rel = "stylesheet";
+  gf.href = fontUrl.toString();
+  (document.head || document.documentElement).appendChild(gf);
+
+  // Redirect any /santadive/ click or link straight to santadive.html
+  document.addEventListener("click", function(e) {
+    var a = e.target.closest ? e.target.closest("a") : null;
+    if (a && (a.getAttribute("href") || "").includes("santadive")) {
+      e.preventDefault(); e.stopPropagation();
+      window.location.href = REPO_ROOT + "santadive.html";
+    }
+  }, true);
 })();
