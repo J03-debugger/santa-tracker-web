@@ -37,48 +37,11 @@
     });
   }, 500);
 
-  function shiftInfoWithAnchor(data) {
-    if (!data || !data.destinations || !data.destinations.length) return data;
-    var now = Date.now();
-    var firstArr = data.destinations[0].arrival;
-    var lastDep = data.destinations[data.destinations.length - 1].departure;
-    var totalDuration = lastDep - firstArr;
-    var anchor = parseInt(localStorage.getItem("santa_trip_anchor") || "0", 10);
-    if (!anchor || (now - anchor) > totalDuration || now < anchor) {
-      anchor = now;
-      localStorage.setItem("santa_trip_anchor", String(anchor));
-    }
-    var shift = anchor - firstArr;
-    data.now = now;
-    data.destinations.forEach(function(d) { d.arrival += shift; d.departure += shift; });
-    if (data.stream) data.stream.forEach(function(st) { st.timestamp += shift; });
-    return data;
-  }
-
-  const origXhrSend = XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.send = function() {
-    this.addEventListener("readystatechange", function() {
-      if (this.readyState === 4 && this.responseURL && this.responseURL.endsWith("/info") && this.responseText) {
-        try {
-          var patched = JSON.stringify(shiftInfoWithAnchor(JSON.parse(this.responseText)));
-          Object.defineProperty(this, "responseText", { value: patched });
-          Object.defineProperty(this, "response", { value: patched });
-        } catch (_) {}
-      }
-    });
-    return origXhrSend.apply(this, arguments);
-  };
 
   const origFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const urlStr = typeof input === "string" ? input : input.url;
     const u = resolveAppUrl(urlStr);
-
-    if (u.pathname.endsWith("/info")) {
-      const r = await origFetch(u.toString(), init);
-      const data = shiftInfoWithAnchor(await r.json());
-      return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
-    }
 
     if (u.pathname.endsWith("/api/santa-call")) {
       const name = (u.searchParams.get("name") || "friend").slice(0, 60);
@@ -249,6 +212,27 @@
     if (a && (a.getAttribute("href") || "").includes("santadive")) {
       e.preventDefault(); e.stopPropagation();
       window.location.href = REPO_ROOT + "santadive/";
+    }
+  }, true);
+  // Initialize santa_trip_anchor using SantaService's exact formula (North Pole + 45s countdown, resumes across refreshes)
+  (function initSantaAnchor() {
+    var firstDep = 1796693549098;
+    var lastArr = 1796696024098;
+    var anchor = parseFloat(localStorage.getItem("santa_trip_anchor"));
+    var simNow = Date.now() - anchor;
+    if (isNaN(anchor) || simNow < (firstDep - 60000) || simNow >= lastArr) {
+      localStorage.setItem("santa_trip_anchor", String(Date.now() - (firstDep - 45000)));
+    }
+  })();
+
+  // Right-click G+ (#gplus) to unlock all houses/games on the village map
+  document.addEventListener("contextmenu", function(e) {
+    var path = e.composedPath ? e.composedPath() : [];
+    var isGplus = path.some(function(el) { return el && el.id === "gplus"; });
+    if (isGplus && window.santaApp && typeof window.santaApp.unlockAllHouses === "function") {
+      e.preventDefault();
+      e.stopPropagation();
+      window.santaApp.unlockAllHouses();
     }
   }, true);
 })();
