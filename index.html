@@ -15,8 +15,8 @@ specific language governing permissions and limitations under the License.
 <!DOCTYPE html>
 <html lang="en" itemscope="itemscope" itemtype="http://schema.org/WebPage">
 <head prefix="og: http://ogp.me/ns# article: http://ogp.me/ns/article#">
-  <meta name="robots" content="noindex, nofollow">
-  <meta charset="utf-8">
+  <script src="./github-pages-shim.js"></script>
+<meta charset="utf-8">
   <base href="">
   <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
   <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=no">
@@ -251,16 +251,6 @@ document.addEventListener("contextmenu", function(e) {
   if (h && h !== "#village" && h !== "#") return;
   var rx = e.clientX / window.innerWidth;
   var ry = e.clientY / window.innerHeight;
-  var path = e.composedPath ? e.composedPath() : [];
-  var isGplus = path.some(function(el) { return el && el.id === "gplus"; });
-  if (isGplus) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (window.santaApp && typeof santaApp.unlockAllHouses === "function") {
-      santaApp.unlockAllHouses();
-    }
-    return;
-  }
   if (rx >= 0.68 && rx <= 0.81 && ry >= 0.10 && ry <= 0.26) {
     e.preventDefault();
     e.stopPropagation();
