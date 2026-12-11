@@ -1,0 +1,14 @@
+{
+  "name": "closure-compiler",
+  "_cacheHeaders": {
+    "ETag": "\"8372b\"",
+    "Last-Modified": "Fri, 16 Oct 2015 21:00:00 GMT",
+    "Content-Length": "5819174",
+    "Content-Type": "application/x-tar",
+    "Content-Disposition": "attachment"
+  },
+  "_release": "e-tag:8372b",
+  "_source": "https://dl.google.com/closure-compiler/compiler-20151015.tar.gz",
+  "_target": "*",
+  "_originalSource": "https://dl.google.com/closure-compiler/compiler-20151015.tar.gz"
+}

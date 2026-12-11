@@ -1,0 +1,13 @@
+{
+  "name": "closure-library",
+  "homepage": "https://github.com/google/closure-library",
+  "_release": "b312823ec5",
+  "_resolution": {
+    "type": "branch",
+    "branch": "master",
+    "commit": "b312823ec5f84239ff1db7526f4a75cba0420a33"
+  },
+  "_source": "https://github.com/google/closure-library.git",
+  "_target": "*",
+  "_originalSource": "google/closure-library"
+}

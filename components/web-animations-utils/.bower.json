@@ -1,0 +1,28 @@
+{
+  "name": "web-animations-utils",
+  "homepage": "https://github.com/GoogleChrome/web-animations-utils",
+  "description": "utility libraries for Web Animations",
+  "moduleType": [
+    "globals"
+  ],
+  "keywords": [
+    "animations"
+  ],
+  "license": "Apache-2.0",
+  "ignore": [
+    "**/.*",
+    "node_modules",
+    "bower_components",
+    "test",
+    "tests"
+  ],
+  "_release": "3aad767f34",
+  "_resolution": {
+    "type": "branch",
+    "branch": "master",
+    "commit": "3aad767f3402cacf16779625f619623297ea1136"
+  },
+  "_source": "https://github.com/GoogleChrome/web-animations-utils.git",
+  "_target": "master",
+  "_originalSource": "GoogleChrome/web-animations-utils"
+}
