@@ -36,10 +36,49 @@
       }
     });
   }, 500);
+
+  function shiftInfoWithAnchor(data) {
+    if (!data || !data.destinations || !data.destinations.length) return data;
+    var now = Date.now();
+    var firstArr = data.destinations[0].arrival;
+    var lastDep = data.destinations[data.destinations.length - 1].departure;
+    var totalDuration = lastDep - firstArr;
+    var anchor = parseInt(localStorage.getItem("santa_trip_anchor") || "0", 10);
+    if (!anchor || (now - anchor) > totalDuration || now < anchor) {
+      anchor = now;
+      localStorage.setItem("santa_trip_anchor", String(anchor));
+    }
+    var shift = anchor - firstArr;
+    data.now = now;
+    data.destinations.forEach(function(d) { d.arrival += shift; d.departure += shift; });
+    if (data.stream) data.stream.forEach(function(st) { st.timestamp += shift; });
+    return data;
+  }
+
+  const origXhrSend = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function() {
+    this.addEventListener("readystatechange", function() {
+      if (this.readyState === 4 && this.responseURL && this.responseURL.endsWith("/info") && this.responseText) {
+        try {
+          var patched = JSON.stringify(shiftInfoWithAnchor(JSON.parse(this.responseText)));
+          Object.defineProperty(this, "responseText", { value: patched });
+          Object.defineProperty(this, "response", { value: patched });
+        } catch (_) {}
+      }
+    });
+    return origXhrSend.apply(this, arguments);
+  };
+
   const origFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const urlStr = typeof input === "string" ? input : input.url;
     const u = resolveAppUrl(urlStr);
+
+    if (u.pathname.endsWith("/info")) {
+      const r = await origFetch(u.toString(), init);
+      const data = shiftInfoWithAnchor(await r.json());
+      return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
 
     if (u.pathname.endsWith("/api/santa-call")) {
       const name = (u.searchParams.get("name") || "friend").slice(0, 60);
