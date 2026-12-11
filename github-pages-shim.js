@@ -247,7 +247,7 @@
     var a = e.target.closest ? e.target.closest("a") : null;
     if (a && (a.getAttribute("href") || "").includes("santadive")) {
       e.preventDefault(); e.stopPropagation();
-      window.location.href = REPO_ROOT + "santadive.html";
+      window.location.href = REPO_ROOT + "santadive/";
     }
   }, true);
 })();
