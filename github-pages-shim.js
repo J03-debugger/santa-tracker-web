@@ -41,21 +41,6 @@
     const urlStr = typeof input === "string" ? input : input.url;
     const u = resolveAppUrl(urlStr);
 
-    // Dynamic /info so countdown always ticks live toward Dec 24, 2026 10:00 UTC
-    if (u.pathname.endsWith("/info")) {
-      const r = await origFetch(u.toString(), init);
-      const data = await r.json();
-      const now = Date.now();
-      const takeoff = Date.UTC(2026, 11, 24, 10, 0, 0);
-      if (now < takeoff && data.destinations && data.destinations.length) {
-        const shift = takeoff - data.destinations[0].departure;
-        data.now = now;
-        data.destinations.forEach(d => { d.arrival += shift; d.departure += shift; });
-        if (data.stream) data.stream.forEach(s => { s.timestamp += shift; });
-      }
-      return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
-    }
-
     if (u.pathname.endsWith("/api/santa-call")) {
       const name = (u.searchParams.get("name") || "friend").slice(0, 60);
       const who = (u.searchParams.get("who") || "your friend").slice(0, 80);
@@ -167,29 +152,6 @@
     return new Promise(res => out.toBlob(res, "image/jpeg", 0.9));
   }
 
-
-  // Intercept XHR /info response to shift 2015/old timestamps to Dec 24, 2026 10:00 UTC
-  const origSend = XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.send = function() {
-    this.addEventListener("readystatechange", function() {
-      if (this.readyState === 4 && this.responseURL && this.responseURL.endsWith("/info") && this.responseText) {
-        try {
-          const data = JSON.parse(this.responseText);
-          const now = Date.now();
-          const takeoff = Date.UTC(2026, 11, 24, 10, 0, 0);
-          if (now < takeoff && data.destinations && data.destinations.length) {
-            const shift = takeoff - data.destinations[0].departure;
-            data.now = now;
-            data.destinations.forEach(d => { d.arrival += shift; d.departure += shift; });
-            if (data.stream) data.stream.forEach(st => { st.timestamp += shift; });
-            Object.defineProperty(this, "responseText", { value: JSON.stringify(data) });
-            Object.defineProperty(this, "response", { value: JSON.stringify(data) });
-          }
-        } catch (_) {}
-      }
-    });
-    return origSend.apply(this, arguments);
-  };
 
   // Force countdown target to Dec 24, 2026 10:00 UTC & rewrite Shadow DOM links (/santadive/, etc.)
   setInterval(function() {
