@@ -51,7 +51,7 @@ Video scene.
         </div>
       </div>
 
-      <template is="dom-if" if="{{showPlayer}}" on-dom-change="_initLocalVideo"><video id="player" src$="videos/[[youtubeId]].mp4" playsinline preload="auto" style="width:100%;height:100%;object-fit:cover;background:#000" class="fit"></video></template>
+      <template is="dom-if" if="{{showPlayer}}" on-dom-change="_initLocalVideo"><video id="player" src$="videos/[[youtubeId]].mp4" playsinline preload="auto" on-tap="togglePause" style="width:100%;height:100%;object-fit:contain;background:#000" class="fit"></video></template>
 
       <div id="videoboard" class="sceneboard">
         <div id="controls" hidden$="{{!controls}}">
@@ -212,15 +212,14 @@ Video scene.
      * video is ready.
      */
     restartVideo: function() {
-      this.player.seekTo(0);
-      this.player.play();
+      var p = this.player || this.$$("#player"); if (p) { p.currentTime = 0; p.play(); }
     },
 
     togglePause: function() {
       this.paused = !this.paused;
       this.start = false;
 
-      if (this.player) {
+      var p = this.player || this.$$("#player"); if (p) { this.player = p;
         if (this.paused) {
           this.player.pause();
         } else {
@@ -279,7 +278,7 @@ Video scene.
     },
 
     _muteChanged: function(newValue) {
-      if (this.player) {
+      var p = this.player || this.$$("#player"); if (p) { this.player = p;
         if (newValue) {
           this.player.mute();
         } else {
