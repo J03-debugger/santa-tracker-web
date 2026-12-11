@@ -209,4 +209,24 @@
     }
     walk(document);
   }, 500);
+
+  // FORCED_2026_COUNTDOWN: Update Polymer countdown-timer properties directly
+  setInterval(function() {
+    var takeoff = Date.UTC(2026, 11, 24, 10, 0, 0);
+    function fixTimer(root) {
+      if (!root) return;
+      root.querySelectorAll("countdown-timer, santa-countdown").forEach(function(el) {
+        if (el.countdownEndAt !== takeoff) {
+          if (el.set) el.set("countdownEndAt", takeoff);
+          else el.countdownEndAt = takeoff;
+        }
+        if (el.santaService && el.santaService.now) {
+          el.santaService.now = function() { return Date.now(); };
+        }
+        if (el.tickTock) el.tickTock();
+      });
+      root.querySelectorAll("*").forEach(function(n) { if (n.shadowRoot) fixTimer(n.shadowRoot); });
+    }
+    fixTimer(document);
+  }, 500);
 })();
