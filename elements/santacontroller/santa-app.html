@@ -1072,7 +1072,7 @@ Polymer({
   },
 
   sceneIsUnlocked: function(moduleName) {
-    var dateNow = this.santaService.dateNow();
+    var dateNow = new Date();
 
     // Unlock scenes as soon as anywhere on the Earth has it unlocked: assume
     // UTC+14 is pretty much as far east as it goes. This doesn't effect houses
@@ -1122,7 +1122,7 @@ Polymer({
       return;  // ignore, will be called via ready:
     }
 
-    var todayDate = this.santaService.dateNow();
+    var todayDate = new Date();
     var tomorrowDate = new Date(todayDate);
     tomorrowDate.setDate(todayDate.getDate() + 1);
 
