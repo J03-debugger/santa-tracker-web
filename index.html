@@ -246,16 +246,38 @@ if (window.matchMedia && window.matchMedia('(min-width: 1000px)').matches) {
   }
 </script>
 <script>
-document.addEventListener("contextmenu", function(e) {
-  var h = window.location.hash;
-  if (h && h !== "#village" && h !== "#") return;
-  var rx = e.clientX / window.innerWidth;
-  var ry = e.clientY / window.innerHeight;
-  if (rx >= 0.68 && rx <= 0.81 && ry >= 0.10 && ry <= 0.26) {
-    e.preventDefault();
-    e.stopPropagation();
-    window.location.hash = "#tracker";
+(function() {
+  function inZone(x, y) {
+    var rx = x / window.innerWidth;
+    var ry = y / window.innerHeight;
+    if (window.innerWidth <= 767) {
+      return rx >= 0.55 && rx <= 0.95 && ry >= 0.05 && ry <= 0.35;
+    }
+    return rx >= 0.68 && rx <= 0.81 && ry >= 0.10 && ry <= 0.26;
   }
-}, true);
+  document.addEventListener("contextmenu", function(e) {
+    var h = window.location.hash;
+    if (h && h !== "#village" && h !== "#") return;
+    if (inZone(e.clientX, e.clientY)) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.location.hash = "#tracker";
+    }
+  }, true);
+  var taps = 0, tapTimer = null;
+  document.addEventListener("touchend", function(e) {
+    var h = window.location.hash;
+    if (h && h !== "#village" && h !== "#") return;
+    var t = e.changedTouches && e.changedTouches[0];
+    if (!t || !inZone(t.clientX, t.clientY)) { taps = 0; return; }
+    taps++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(function() { taps = 0; }, 600);
+    if (taps >= 3) {
+      taps = 0;
+      window.location.hash = "#tracker";
+    }
+  }, true);
+})();
 </script>
 </body>

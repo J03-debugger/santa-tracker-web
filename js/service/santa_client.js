@@ -665,9 +665,13 @@ SantaService.prototype.now = function() {
     var anchor = parseFloat(localStorage.getItem("santa_trip_anchor"));
     if (!isNaN(anchor)) {
       var simNow = Date.now() - anchor;
-      return simNow <= lastArr ? simNow : lastArr;
+      if (simNow <= lastArr) {
+        return simNow;
+      }
     }
-    return lastArr;
+    var freshAnchor = Date.now() - (firstDep - 45000);
+    localStorage.setItem("santa_trip_anchor", String(freshAnchor));
+    return firstDep - 45000;
   }
   return realNow;
 };
