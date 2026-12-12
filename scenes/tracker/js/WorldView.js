@@ -139,6 +139,20 @@ WorldView.prototype.setupMap = function() {
     styles: mapstyles.styles
   });
 
+  var unfollowSanta = this.unfollowSanta.bind(this);
+  var events = ['dragstart', 'dblclick', 'rightclick'];
+  for (var i = 0; i < events.length; i++) {
+    google.maps.event.addListener(this.map_, events[i], unfollowSanta);
+  }
+  google.maps.event.addListener(this.map_, 'zoom_changed', function() {
+    if (!this.settingSantaLoc_) {
+      unfollowSanta();
+    }
+  }.bind(this));
+
+  this.dummyOverlayView_ = createDummyOverlayView();
+  this.dummyOverlayView_.setMap(this.map_);
+
   var osmMapType = new google.maps.ImageMapType({
     getTileUrl: function(coord, zoom) {
       var tilesPerGlobe = 1 << zoom;
@@ -154,7 +168,17 @@ WorldView.prototype.setupMap = function() {
   this.map_.mapTypes.set("osm", osmMapType);
   this.map_.setMapTypeId("osm");
 
-  // 1. Automatically remove Google Maps keyless error dialog inside #trackermap
+  new google.maps.Polygon({
+    paths: [{"lat": 82.58, "lng": 83.32}, {"lat": 83.02, "lng": 85.0}, {"lat": 83.46, "lng": 86.68}, {"lat": 83.46, "lng": 89.62}, {"lat": 83.24, "lng": 92.98}, {"lat": 82.8, "lng": 93.82}, {"lat": 82.36, "lng": 91.72}, {"lat": 82.14, "lng": 89.2}, {"lat": 82.14, "lng": 86.26}, {"lat": 82.36, "lng": 83.74}, {"lat": 82.14, "lng": 80.8}, {"lat": 82.36, "lng": 77.86}, {"lat": 82.8, "lng": 76.6}, {"lat": 83.24, "lng": 78.7}, {"lat": 83.24, "lng": 81.22}, {"lat": 82.8, "lng": 82.48}],
+    strokeColor: "#e2dec7",
+    strokeOpacity: 1.0,
+    strokeWeight: 1,
+    fillColor: "#f6f4e4",
+    fillOpacity: 1.0,
+    clickable: false,
+    zIndex: 1
+  }).setMap(this.map_);
+
   var mapEl = this.base_.$["module-tracker"].querySelector("#trackermap");
   var cleanPopup = function() {
     var nodes = mapEl.querySelectorAll("div, table");
@@ -169,24 +193,9 @@ WorldView.prototype.setupMap = function() {
   new MutationObserver(cleanPopup).observe(document.body, {childList: true, subtree: true});
   setTimeout(cleanPopup, 500);
 
-  // 2. Give OpenStreetMap tiles the warm 2015 Santa Tracker pastel look instead of stark white
   var styleTag = document.createElement("style");
   styleTag.textContent = "#trackermap img[src*=\"openstreetmap.org\"] { filter: sepia(0.32) hue-rotate(-10deg) saturate(1.5) brightness(0.97); }";
   mapEl.appendChild(styleTag);
-
-  var unfollowSanta = this.unfollowSanta.bind(this);
-  var events = ['dragstart', 'dblclick', 'rightclick'];
-  for (var i = 0; i < events.length; i++) {
-    google.maps.event.addListener(this.map_, events[i], unfollowSanta);
-  }
-  google.maps.event.addListener(this.map_, 'zoom_changed', function() {
-    if (!this.settingSantaLoc_) {
-      unfollowSanta();
-    }
-  }.bind(this));
-
-  this.dummyOverlayView_ = createDummyOverlayView();
-  this.dummyOverlayView_.setMap(this.map_);
 
   /**
   * @type {google.maps.Icon}
