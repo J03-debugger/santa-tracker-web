@@ -235,4 +235,30 @@
       window.santaApp.unlockAllHouses();
     }
   }, true);
+  // Mobile Touch Easter Eggs on Village Hero (Hot Air Balloon = Unlock All Games, Snowman = Open Tracker)
+  document.addEventListener("touchend", function(e) {
+    var h = window.location.hash;
+    if (h && h !== "#village" && h !== "#") return;
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    var t = e.changedTouches[0];
+    var rx = t.clientX / window.innerWidth;
+    var ry = t.clientY / window.innerHeight;
+    // Hot Air Balloon (left side of hero sky) -> Unlock all games
+    if (rx >= 0.04 && rx <= 0.22 && ry >= 0.42 && ry <= 0.59) {
+      if (window.santaApp && typeof window.santaApp.unlockAllHouses === "function") {
+        e.preventDefault();
+        window.santaApp.unlockAllHouses();
+        var toast = document.createElement("div");
+        toast.textContent = "All Games Unlocked!";
+        toast.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#27ae60;color:#fff;padding:10px 18px;border-radius:20px;font-weight:bold;z-index:99999;box-shadow:0 4px 12px rgba(0,0,0,.3)";
+        document.body.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 2000);
+      }
+    }
+    // Snowman (right side of hero snow) -> Open #tracker
+    if (rx >= 0.72 && rx <= 0.94 && ry >= 0.45 && ry <= 0.63) {
+      e.preventDefault();
+      window.location.hash = "#tracker";
+    }
+  }, { passive: false });
 })();
