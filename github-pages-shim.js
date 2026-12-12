@@ -214,13 +214,13 @@
       window.location.href = REPO_ROOT + "santadive/";
     }
   }, true);
-  // Initialize santa_trip_anchor using SantaService's exact formula (North Pole + 45s countdown, resumes across refreshes)
+  // Initialize santa_trip_anchor cleanly so Santa starts at North Pole (0 gifts) and resumes across refreshes
   (function initSantaAnchor() {
     var firstDep = 1796693549098;
     var lastArr = 1796696024098;
     var anchor = parseFloat(localStorage.getItem("santa_trip_anchor"));
     var simNow = Date.now() - anchor;
-    if (isNaN(anchor) || simNow < (firstDep - 60000) || simNow >= lastArr) {
+    if (isNaN(anchor) || simNow < (firstDep - 60000) || simNow >= (lastArr - 5000)) {
       localStorage.setItem("santa_trip_anchor", String(Date.now() - (firstDep - 45000)));
     }
   })();
